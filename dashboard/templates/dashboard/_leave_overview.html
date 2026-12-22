@@ -1,0 +1,25 @@
+{% load portal_tags %}
+<div class="card h-100">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-calendar2-x me-1"></i> Leave{% if leave.pending_count %} <span class="badge bg-warning text-dark ms-1">{{ leave.pending_count }} pending</span>{% endif %}</span>
+    <a href="{% url 'leave_management:review_list' %}" class="small">All requests</a>
+  </div>
+  <div class="card-body pb-2">
+    <div class="small text-uppercase text-muted fw-semibold mb-2">Waiting for a decision</div>
+    {% for a in leave.pending|slice:":5" %}
+      <a href="{% url 'leave_management:detail' a.pk %}" class="d-flex align-items-center gap-2 mb-2 text-decoration-none text-reset">
+        {% avatar a.employee.user %}
+        <div class="lh-sm flex-grow-1 text-truncate"><span class="fw-semibold">{{ a.employee.full_name }}</span> <span class="small text-muted">· {{ a.total_days|floatformat:"-1" }} d</span><div class="small text-muted text-truncate" title="{{ a.leave_type.name }}">{{ a.leave_type.code }} · {{ a.date_range_display }}</div></div>
+        <span class="btn btn-sm btn-outline-secondary">Review</span>
+      </a>
+    {% empty %}
+      <p class="text-muted small">No pending requests.</p>
+    {% endfor %}
+    <div class="small text-uppercase text-muted fw-semibold mt-3 mb-2">On leave in the next two weeks</div>
+    {% for a in leave.upcoming %}
+      <div class="d-flex justify-content-between small mb-1"><span>{{ a.employee.full_name }} <span class="text-muted">· {{ a.leave_type.code }}</span></span><span class="text-muted">{{ a.date_range_display }}</span></div>
+    {% empty %}
+      <p class="text-muted small mb-0">Nobody has approved leave coming up.</p>
+    {% endfor %}
+  </div>
+</div>

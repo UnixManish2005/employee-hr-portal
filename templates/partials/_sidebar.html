@@ -1,0 +1,24 @@
+<aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main navigation">
+  <div class="d-flex align-items-center justify-content-between">
+    <a class="sidebar-brand flex-grow-1" href="{% url 'dashboard:home' %}">
+      <span class="brand-mark"><i class="bi bi-people-fill"></i></span>
+      <span>HR Portal</span>
+    </a>
+    <button type="button" class="btn-close d-lg-none me-3" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
+  </div>
+
+  <nav class="pb-4">
+    {% for group in navigation %}
+      {% if group.section %}<div class="sidebar-section">{{ group.section }}</div>{% else %}<div class="pt-2"></div>{% endif %}
+      <ul class="nav flex-column">
+        {% for item in group.items %}
+          <li class="nav-item">
+            <a class="nav-link{% if item.active %} active{% endif %}" href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>
+              <i class="bi bi-{{ item.icon }}"></i><span>{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </nav>
+</aside>

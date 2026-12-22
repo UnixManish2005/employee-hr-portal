@@ -1,0 +1,23 @@
+{% comment %}Rows for a list of leave applications. Needs: applications; show_employee (bool).{% endcomment %}
+{% load portal_tags %}
+{% for a in applications %}
+  <tr>
+    {% if show_employee %}
+    <td>
+      <div class="d-flex align-items-center gap-2">
+        {% avatar a.employee.user %}
+        <div class="lh-sm">
+          <span class="fw-semibold">{{ a.employee.full_name }}</span>
+          <div class="small text-muted">{{ a.employee.employee_id }} · {{ a.employee.department.name }}</div>
+        </div>
+      </div>
+    </td>
+    {% endif %}
+    <td>{{ a.leave_type.name }}</td>
+    <td class="text-nowrap">{{ a.date_range_display }}</td>
+    <td>{{ a.total_days|floatformat:"-1" }}</td>
+    <td><span class="badge badge-soft-{{ a.badge }}">{{ a.get_status_display }}</span></td>
+    <td class="small text-muted text-nowrap">{{ a.created_at|date:"d M Y" }}</td>
+    <td class="text-end"><a href="{% url 'leave_management:detail' a.pk %}" class="btn btn-sm btn-outline-secondary">{% if show_employee and a.is_pending %}Review{% else %}View{% endif %}</a></td>
+  </tr>
+{% endfor %}

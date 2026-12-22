@@ -1,0 +1,9 @@
+{% extends "auth_base.html" %}
+{% block title %}Form expired{% endblock %}
+{% block brand_icon %}bi-arrow-clockwise{% endblock %}
+{% block heading %}Your form has expired{% endblock %}
+{% block subheading %}Security check failed (CSRF){% endblock %}
+{% block content %}
+<p class="text-center">For your security, this form could not be submitted. This usually happens when a page stays open for a long time. Go back, refresh the page and try again.</p>
+<a href="{% url 'dashboard:home' %}" class="btn btn-primary w-100">Go to my dashboard</a>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Apply for leave{% endblock %}
+{% block page_title %}My leave{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Apply for leave</h2>
+    <p class="subtitle">HR reviews every request. You can cancel it while it is still pending.</p>
+  </div>
+  <a href="{% url 'leave_management:my' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          <div class="row g-3">
+            <div class="col-12">{% form_field form.leave_type %}</div>
+            <div class="col-md-6">{% form_field form.start_date %}</div>
+            <div class="col-md-6">{% form_field form.end_date %}</div>
+            <div class="col-12"><div class="small text-muted" data-leave-days-output aria-live="polite"></div></div>
+            <div class="col-12">{% form_field form.reason %}</div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i> Submit request</button>
+            <a href="{% url 'leave_management:my' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-wallet2 me-1"></i> Your balances this year</div>
+      <ul class="list-group list-group-flush">
+        {% for b in balances %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ b.leave_type.name }}</span>
+            {% if b.paid %}<span><strong>{{ b.available|floatformat:"-1" }}</strong> <span class="text-muted small">of {{ b.allocated|floatformat:"-1" }} available</span></span>
+            {% else %}<span class="text-muted small">Unpaid · no limit, deducted from salary</span>{% endif %}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">No leave types are set up yet.</li>
+        {% endfor %}
+      </ul>
+      <div class="card-body small text-muted border-top">Pending requests are already subtracted from "available". Weekends are not counted.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

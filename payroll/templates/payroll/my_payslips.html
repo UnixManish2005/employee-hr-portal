@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}My payslips{% endblock %}
+{% block page_title %}My payslips{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>My payslips</h2><p class="subtitle">Your salary and the payslips HR has issued.</p></div>
+</div>
+{% if employee %}
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-wallet2 me-1"></i> Current monthly salary</div>
+        <div class="card-body">
+          {% if current %}
+            <dl class="dl-grid mb-0">
+              <dt>Basic salary</dt><dd>{{ current.basic_salary|inr }}</dd>
+              {% if current.house_rent_allowance %}<dt>HRA</dt><dd>{{ current.house_rent_allowance|inr }}</dd>{% endif %}
+              {% if current.transport_allowance %}<dt>Transport</dt><dd>{{ current.transport_allowance|inr }}</dd>{% endif %}
+              {% if current.medical_allowance %}<dt>Medical</dt><dd>{{ current.medical_allowance|inr }}</dd>{% endif %}
+              {% if current.other_allowances %}<dt>Other allowances</dt><dd>{{ current.other_allowances|inr }}</dd>{% endif %}
+              <dt>Gross</dt><dd class="fw-semibold">{{ current.gross_salary|inr }}</dd>
+              {% if current.provident_fund %}<dt>Provident fund</dt><dd>− {{ current.provident_fund|inr }}</dd>{% endif %}
+              {% if current.tax_deduction %}<dt>Tax deducted</dt><dd>− {{ current.tax_deduction|inr }}</dd>{% endif %}
+              {% if current.other_deductions %}<dt>Other deductions</dt><dd>− {{ current.other_deductions|inr }}</dd>{% endif %}
+              <dt>Net (typical)</dt><dd class="fw-bold fs-5" style="color:var(--hr-navy)">{{ current.expected_net|inr }}</dd>
+            </dl>
+            <p class="small text-muted mt-3 mb-0">Since {{ current.effective_from|date:"d M Y" }}. Bonus and unpaid leave change the actual amount each month.</p>
+          {% else %}
+            <p class="text-muted mb-0">HR has not recorded your salary yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-receipt me-1"></i> Payslips</div>
+        {% if payrolls %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>Month</th><th class="text-end">Net pay</th><th>Status</th><th class="text-end">Payslip</th></tr></thead>
+            <tbody>
+              {% for p in payrolls %}
+                <tr>
+                  <td><a href="{% url 'payroll:detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.period_label }}</a></td>
+                  <td class="text-end">{{ p.net_salary|inr }}</td>
+                  <td><span class="badge badge-soft-{{ p.badge }}">{% if p.status == "PAID" %}Paid {{ p.paid_on|date:"d M" }}{% else %}Issued{% endif %}</span></td>
+                  <td class="text-end text-nowrap">
+                    <a href="{% url 'payroll:payslip' p.pk %}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">View</a>
+                    <a href="{% url 'payroll:payslip' p.pk %}?download=1" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i><span class="visually-hidden">Download {{ p.period_label }}</span></a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "partials/_pagination.html" %}
+        {% else %}
+          <div class="empty-state"><i class="bi bi-receipt"></i>No payslips yet. They appear here once HR processes payroll.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card"><div class="empty-state"><i class="bi bi-person-x"></i>You do not have an employee record yet, so payslips are not available. Please contact HR.</div></div>
+{% endif %}
+{% endblock %}

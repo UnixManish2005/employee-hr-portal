@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Departments</h2>
+    <p class="subtitle">{{ paginator.count }} department{{ paginator.count|pluralize }} · {{ total_headcount }} current employee{{ total_headcount|pluralize }}</p>
+  </div>
+  <a href="{% url 'departments:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add department</a>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search name or code" aria-label="Search departments">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select" aria-label="Status">
+          <option value="">All statuses</option>
+          <option value="active"{% if status == "active" %} selected{% endif %}>Active</option>
+          <option value="inactive"{% if status == "inactive" %} selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-grow-1" type="submit" data-allow-resubmit>Filter</button>
+        {% if q or status %}<a href="{% url 'departments:list' %}" class="btn btn-outline-secondary">Clear</a>{% endif %}
+      </div>
+    </form>
+  </div>
+
+  {% if departments %}
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr><th>Department</th><th>Code</th><th>Head</th><th class="text-end">Employees</th><th class="text-end">Designations</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for d in departments %}
+            <tr>
+              <td><a href="{% url 'departments:detail' d.pk %}" class="fw-semibold text-decoration-none">{{ d.name }}</a></td>
+              <td><span class="badge badge-soft-info">{{ d.code }}</span></td>
+              <td>{% if d.head %}{{ d.head.full_name }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+              <td class="text-end fw-semibold">{{ d.headcount }}</td>
+              <td class="text-end">{{ d.designation_count }}</td>
+              <td>{% if d.is_active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-secondary">Inactive</span>{% endif %}</td>
+              <td class="text-end"><a href="{% url 'departments:detail' d.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Open {{ d.name }}"><i class="bi bi-chevron-right"></i></a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/_pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <i class="bi bi-diagram-3"></i>
+      {% if q or status %}No departments match your filters.{% else %}No departments yet. Add your first department, then its designations.{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Edit my details{% endblock %}
+{% block page_title %}My profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Edit my contact details</h2>
+    <p class="subtitle">Your job details, name and email are managed by HR.</p>
+  </div>
+</div>
+<div class="row"><div class="col-xl-7">
+  <div class="card"><div class="card-body">
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <div class="row">
+        {% form_field form.phone "col-md-6" %}
+        {% form_field form.address "col-12" %}
+        {% form_field form.emergency_contact_name "col-md-6" %}
+        {% form_field form.emergency_contact_phone "col-md-6" %}
+        {% form_field form.profile_image "col-12" %}
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

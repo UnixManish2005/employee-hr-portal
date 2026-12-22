@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My attendance{% endblock %}
+{% block page_title %}My attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>My attendance</h2>
+    <p class="subtitle">Check in when you start work and check out when you finish.</p>
+  </div>
+</div>
+{% if employee %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      {% url 'attendance:my' as next_url %}
+      {% include "attendance/_today_card.html" with next_url=next_url %}
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-info-circle me-1"></i> How statuses work</div>
+        <div class="card-body small">
+          <ul class="mb-0 ps-3">
+            <li>Office starts at <strong>{{ system_settings.office_start_time|time:"H:i" }}</strong>. Checking in more than {{ system_settings.late_grace_minutes }} minutes later marks the day <strong>Late</strong>.</li>
+            <li>Working fewer than <strong>{{ system_settings.half_day_hours }}</strong> hours marks the day <strong>Half day</strong>.</li>
+            <li>A working day with no check-in counts as <strong>Absent</strong>. Weekends are not counted.</li>
+            <li>If something is wrong, ask HR to correct it. Corrections show the reason in Remarks.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% include "attendance/_month_summary.html" %}
+{% else %}
+  <div class="card"><div class="empty-state"><i class="bi bi-person-x"></i>You do not have an employee record yet, so attendance is not available. Please contact HR.</div></div>
+{% endif %}
+{% endblock %}

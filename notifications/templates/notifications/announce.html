@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Announcements{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Announcements</h2><p class="subtitle">Send a notice to every employee or to one department. It appears in their notifications.</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-megaphone me-1"></i> New announcement</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          {% form_field form.title %}
+          {% form_field form.message %}
+          {% form_field form.department %}
+          <button class="btn btn-primary" data-confirm="Send this announcement now?"><i class="bi bi-send me-1"></i> Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Sent</div>
+      {% if announcements %}
+      <ul class="list-group list-group-flush">
+        {% for a in announcements %}
+          <li class="list-group-item py-3">
+            <div class="d-flex justify-content-between gap-2"><span class="fw-semibold">{{ a.title }}</span><span class="small text-muted text-nowrap">{{ a.created_at|date:"d M Y, H:i" }}</span></div>
+            <div class="small text-muted mb-2" style="white-space:pre-line">{{ a.message|truncatechars:240 }}</div>
+            <div class="small"><span class="badge badge-soft-info">{{ a.audience_label }}</span> <span class="text-muted">· {{ a.recipient_count }} recipient{{ a.recipient_count|pluralize }} · by {{ a.sent_by.get_full_name|default:a.sent_by.username|default:"—" }}</span></div>
+          </li>
+        {% endfor %}
+      </ul>
+      {% include "partials/_pagination.html" %}
+      {% else %}
+        <div class="empty-state"><i class="bi bi-megaphone"></i>No announcements yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

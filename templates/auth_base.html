@@ -1,0 +1,28 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sign in{% endblock %} · {{ system_settings.company_name|default:"HR Portal" }}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="card auth-card">
+    <div class="card-body">
+      <div class="auth-brand">
+        <div class="brand-mark"><i class="bi {% block brand_icon %}bi-people-fill{% endblock %}"></i></div>
+        <h1>{% block heading %}Employee Management &amp; HR Portal{% endblock %}</h1>
+        <p>{% block subheading %}{{ system_settings.company_name }}{% endblock %}</p>
+      </div>
+      {% include "partials/_messages.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

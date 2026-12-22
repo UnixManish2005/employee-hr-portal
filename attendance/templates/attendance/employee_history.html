@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Attendance · {{ employee.full_name }}{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    {% avatar employee.user "lg" %}
+    <div>
+      <h2 class="mb-0">{{ employee.full_name }}</h2>
+      <p class="subtitle mb-0">{{ employee.employee_id }} · {{ employee.designation.title }} · {{ employee.department.name }}</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'employees:detail' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-person me-1"></i> Profile</a>
+    <a href="{% url 'attendance:monitor' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Daily view</a>
+  </div>
+</div>
+{% include "attendance/_month_summary.html" with hr_employee=employee %}
+{% endblock %}

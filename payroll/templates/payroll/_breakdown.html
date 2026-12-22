@@ -1,0 +1,25 @@
+{% load portal_tags %}
+{% comment %}Earnings and deductions for one payroll, side by side. Needs: payroll.{% endcomment %}
+<div class="table-responsive border rounded">
+  <table class="table table-sm mb-0 breakdown-table">
+    <thead><tr><th class="ps-3">Earnings</th><th class="text-end pe-3 border-end">Amount</th><th class="ps-3">Deductions</th><th class="text-end pe-3">Amount</th></tr></thead>
+    <tbody>
+      {% for e_label, e_amount, d_label, d_amount in payroll.breakdown_rows %}
+        <tr>
+          <td class="ps-3">{{ e_label }}</td><td class="text-end pe-3 border-end">{{ e_amount|inr }}</td>
+          <td class="ps-3">{% if d_label %}{{ d_label }}{% elif forloop.first %}<span class="text-muted">No deductions</span>{% endif %}</td><td class="text-end pe-3">{{ d_amount|inr }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="fw-semibold table-light">
+        <td class="ps-3">Gross earnings</td><td class="text-end pe-3 border-end">{{ payroll.gross_earnings|inr }}</td>
+        <td class="ps-3">Total deductions</td><td class="text-end pe-3">{{ payroll.total_deductions|inr }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<div class="d-flex justify-content-between align-items-center mt-3 p-3 rounded" style="background:var(--hr-navy);color:#fff">
+  <span class="fw-semibold">Net pay</span><span class="fs-4 fw-bold">{{ payroll.net_salary|inr }}</span>
+</div>
+<p class="small text-muted mt-2 mb-0">Net pay = Basic salary + Allowances + Bonus − Deductions.{% if payroll.is_prorated %} Monthly amounts are pro-rated for {{ payroll.employed_days }} of {{ payroll.working_days }} working days.{% endif %}</p>

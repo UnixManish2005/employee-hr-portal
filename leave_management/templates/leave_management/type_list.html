@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Leave types{% endblock %}
+{% block page_title %}Leave requests{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Leave types</h2>
+    <p class="subtitle">Annual allocations apply from the next balance created. Existing balances can be adjusted per employee.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'leave_management:review_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Requests</a>
+    <a href="{% url 'leave_management:type_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add leave type</a>
+  </div>
+</div>
+<div class="card">
+  {% if types %}
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Name</th><th>Code</th><th>Days per year</th><th>Paid</th><th>Status</th><th>Requests</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for t in types %}
+          <tr>
+            <td class="fw-semibold">{{ t.name }}<div class="small text-muted fw-normal">{{ t.description|truncatechars:80 }}</div></td>
+            <td>{{ t.code }}</td>
+            <td>{% if t.is_paid %}{{ t.annual_allocation|floatformat:"-1" }}{% else %}—{% endif %}</td>
+            <td>{% if t.is_paid %}<span class="badge badge-soft-success">Paid</span>{% else %}<span class="badge badge-soft-secondary">Unpaid</span>{% endif %}</td>
+            <td>{% if t.is_active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-secondary">Inactive</span>{% endif %}</td>
+            <td>{{ t.request_count }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'leave_management:type_update' t.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              {% if not t.request_count %}
+              <form method="post" action="{% url 'leave_management:type_delete' t.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Delete the leave type '{{ t.name }}'?">Delete</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-sliders"></i>No leave types yet. Add Casual, Sick, Earned and Unpaid leave to get started.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% comment %}Leave balance cards. Needs: balances (from services.balance_summary).{% endcomment %}
+{% if balances %}
+<div class="stat-grid mb-4 balance-grid">
+  {% for b in balances %}
+    <div class="card balance-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <span class="fw-semibold" style="color:var(--hr-navy)">{{ b.leave_type.name }}</span>
+          <span class="badge badge-soft-{% if b.paid %}info{% else %}secondary{% endif %}">{{ b.leave_type.code }}</span>
+        </div>
+        {% if b.paid %}
+          <div class="stat-value">{{ b.available|floatformat:"-1" }}</div>
+          <div class="stat-label mb-2">of {{ b.allocated|floatformat:"-1" }} days available</div>
+          <div class="progress" role="progressbar" aria-label="{{ b.leave_type.name }} used" style="height:6px">
+            {% widthratio b.used b.allocated 100 as used_pct %}{% widthratio b.pending b.allocated 100 as pending_pct %}
+            <div class="progress-bar" style="width:{{ used_pct|default:0 }}%; background:var(--hr-navy)"></div>
+            <div class="progress-bar bg-warning" style="width:{{ pending_pct|default:0 }}%"></div>
+          </div>
+          <div class="small text-muted mt-2">{{ b.used|floatformat:"-1" }} used{% if b.pending %} · {{ b.pending|floatformat:"-1" }} pending{% endif %}</div>
+        {% else %}
+          <div class="stat-value">{{ b.used|floatformat:"-1" }}</div>
+          <div class="stat-label">days taken (unpaid){% if b.pending %} · {{ b.pending|floatformat:"-1" }} pending{% endif %}</div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="alert alert-light border mb-4">No leave types are set up yet. HR can add them under <strong>Leave Requests → Leave types</strong>.</div>
+{% endif %}

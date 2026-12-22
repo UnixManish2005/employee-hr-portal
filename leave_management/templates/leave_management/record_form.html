@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Record leave{% endblock %}
+{% block page_title %}Leave requests{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Record leave</h2>
+    <p class="subtitle">For leave already agreed or taken, e.g. someone who phoned in sick. It is approved straight away. Past dates are allowed.</p>
+  </div>
+  <a href="{% url 'leave_management:review_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+<div class="row">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          <div class="row g-3">
+            <div class="col-md-7">{% form_field form.employee %}</div>
+            <div class="col-md-5">{% form_field form.leave_type %}</div>
+            <div class="col-md-6">{% form_field form.start_date %}</div>
+            <div class="col-md-6">{% form_field form.end_date %}</div>
+            <div class="col-12"><div class="small text-muted" data-leave-days-output aria-live="polite"></div></div>
+            <div class="col-12">{% form_field form.reason %}</div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i> Record and approve</button>
+            <a href="{% url 'leave_management:review_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

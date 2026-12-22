@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Edit designation{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Edit designation</h2>
+    <p class="subtitle">{{ designation.department.name }}</p>
+  </div>
+</div>
+<div class="row"><div class="col-xl-7">
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row">
+        {% form_field form.title "col-md-8" %}
+        {% form_field form.level "col-md-4" %}
+        {% form_field form.description "col-12" %}
+        {% form_field form.is_active "col-12" %}
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a href="{% url 'departments:detail' designation.department_id %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

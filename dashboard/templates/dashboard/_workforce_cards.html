@@ -1,0 +1,6 @@
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">{% include "partials/_stat_card.html" with icon="people" tone="navy" value=workforce.current label="Current employees" %}</div>
+  <div class="col-sm-6 col-xl-3">{% include "partials/_stat_card.html" with icon="person-plus" tone="green" value=workforce.joined_this_month label="Joined this month" %}</div>
+  <div class="col-sm-6 col-xl-3">{% include "partials/_stat_card.html" with icon="hourglass-split" tone="amber" value=workforce.on_notice label="On notice" %}</div>
+  <div class="col-sm-6 col-xl-3">{% include "partials/_stat_card.html" with icon="archive" tone="sky" value=workforce.total_records label="Total records" %}</div>
+</div>

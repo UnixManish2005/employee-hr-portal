@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}{% if department %}Edit {{ department.name }}{% else %}Add department{% endif %}{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{% if department %}Edit {{ department.name }}{% else %}Add department{% endif %}</h2>
+    {% if not department %}<p class="subtitle">You can add designations and choose a department head after saving.</p>{% endif %}
+  </div>
+</div>
+<div class="row"><div class="col-xl-8">
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row">
+        {% form_field form.name "col-md-8" %}
+        {% form_field form.code "col-md-4" %}
+        {% form_field form.description "col-12" %}
+        {% if form.head %}{% form_field form.head "col-md-8" %}{% endif %}
+        {% form_field form.is_active "col-12" %}
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">{% if department %}Save changes{% else %}Create department{% endif %}</button>
+        <a href="{% if department %}{% url 'departments:detail' department.pk %}{% else %}{% url 'departments:list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

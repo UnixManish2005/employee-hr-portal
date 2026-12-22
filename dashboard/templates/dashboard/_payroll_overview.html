@@ -1,0 +1,27 @@
+{% load portal_tags %}
+<div class="card h-100">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-cash-stack me-1"></i> Payroll · {{ payroll.period_label }}</span>
+    <a href="{% url 'payroll:list' %}?month={{ payroll.period_value }}" class="small">Open</a>
+  </div>
+  <div class="card-body">
+    {% with s=payroll.summary %}
+    {% if s.count %}
+      <div class="fs-3 fw-bold" style="color:var(--hr-navy)">{{ s.net|inr }}</div>
+      <div class="small text-muted mb-3">net payout for {{ s.count }} employee{{ s.count|pluralize }}</div>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        {% if s.by_status.DRAFT %}<span class="badge badge-soft-secondary">{{ s.by_status.DRAFT }} draft</span>{% endif %}
+        {% if s.by_status.PROCESSED %}<span class="badge badge-soft-info">{{ s.by_status.PROCESSED }} processed</span>{% endif %}
+        {% if s.by_status.PAID %}<span class="badge badge-soft-success">{{ s.by_status.PAID }} paid</span>{% endif %}
+      </div>
+      {% if payroll.not_run %}<p class="small text-warning mb-0">{{ payroll.not_run }} employee{{ payroll.not_run|pluralize }} not yet calculated.</p>
+      {% elif s.by_status.DRAFT %}<p class="small text-muted mb-0">Review drafts and process them to issue payslips.</p>
+      {% elif s.by_status.PROCESSED %}<p class="small text-muted mb-0">Payslips issued; record the payment when salaries are paid.</p>
+      {% else %}<p class="small text-success mb-0"><i class="bi bi-check-circle me-1"></i>All paid.</p>{% endif %}
+    {% else %}
+      <p class="text-muted small">Payroll for {{ payroll.period_label }} has not been run yet{% if s.eligible %} ({{ s.eligible }} employee{{ s.eligible|pluralize }} to pay){% endif %}.</p>
+      <a href="{% url 'payroll:list' %}?month={{ payroll.period_value }}" class="btn btn-sm btn-primary">Go to payroll</a>
+    {% endif %}
+    {% endwith %}
+  </div>
+</div>

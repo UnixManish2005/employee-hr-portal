@@ -1,0 +1,9 @@
+{% extends "auth_base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block brand_icon %}bi-shield-x{% endblock %}
+{% block heading %}Access denied{% endblock %}
+{% block subheading %}Error 403{% endblock %}
+{% block content %}
+<p class="text-center">You do not have permission to open this page. If you think you should, contact your HR administrator.</p>
+<a href="{% url 'dashboard:home' %}" class="btn btn-primary w-100">Go to my dashboard</a>
+{% endblock %}

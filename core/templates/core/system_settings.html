@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}System settings{% endblock %}
+{% block page_title %}System settings{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>System settings</h2>
+    <p class="subtitle">Organisation-wide values used by attendance, payroll, payslips and reports.</p>
+  </div>
+</div>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-xl-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-building me-1"></i> Company</div>
+        <div class="card-body">
+          {% form_field form.company_name %}
+          {% form_field form.company_address %}
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-clock me-1"></i> Attendance and payroll rules</div>
+        <div class="card-body">
+          <div class="row">
+            {% form_field form.office_start_time "col-sm-6" %}
+            {% form_field form.late_grace_minutes "col-sm-6" %}
+            {% form_field form.half_day_hours "col-sm-6" %}
+          </div>
+          {% form_field form.deduct_unpaid_leave %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 d-flex align-items-center gap-3">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i> Save settings</button>
+    <span class="text-muted small">Last updated {{ object.updated_at|date:"d M Y, H:i" }}</span>
+  </div>
+</form>
+{% endblock %}

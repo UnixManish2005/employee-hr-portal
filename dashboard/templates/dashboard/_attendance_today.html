@@ -1,0 +1,15 @@
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-calendar-check me-1"></i> Attendance today{% if not attendance_today.working_day %} <span class="small text-muted">(not a working day)</span>{% endif %}</span>
+    <a href="{% url 'attendance:monitor' %}" class="small">Open daily view</a>
+  </div>
+  <div class="card-body">
+    <div class="stat-grid">
+      {% include "partials/_stat_card.html" with icon="check-circle" tone="green" value=attendance_today.present label="Attended" %}
+      {% include "partials/_stat_card.html" with icon="alarm" tone="amber" value=attendance_today.late label="Late" %}
+      {% include "partials/_stat_card.html" with icon="house" tone="sky" value=attendance_today.wfh label="WFH" %}
+      {% include "partials/_stat_card.html" with icon="hourglass-split" tone="red" value=attendance_today.not_checked_in label="Not checked in" %}
+      {% include "partials/_stat_card.html" with icon="airplane" tone="navy" value=attendance_today.on_leave label="On leave" %}
+    </div>
+  </div>
+</div>

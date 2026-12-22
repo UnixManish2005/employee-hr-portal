@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}{{ employee.full_name }}{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{% url 'employees:list' %}">Employees</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ employee.full_name }}</li>
+</ol></nav>
+
+<div class="card mb-4">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    {% avatar employee.user "lg" %}
+    <div class="flex-grow-1">
+      <h2 class="h4 fw-bold mb-1" style="color:var(--hr-navy)">{{ employee.full_name }}</h2>
+      <div class="text-muted">{{ employee.designation.title }} · {{ employee.department.name }}</div>
+      <div class="mt-2 d-flex flex-wrap gap-1">
+        <span class="badge badge-soft-info">{{ employee.employee_id }}</span>
+        <span class="badge badge-soft-{{ employee.status_badge }}">{{ employee.get_employment_status_display }}</span>
+        <span class="badge badge-soft-secondary">{{ employee.get_employment_type_display }}</span>
+        {% if employee.user.role != "EMPLOYEE" %}<span class="badge badge-soft-warning">{{ employee.user.get_role_display }}</span>{% endif %}
+        {% if not employee.user.is_active %}<span class="badge badge-soft-danger">Login disabled</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'attendance:employee_history' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-calendar-check me-1"></i> Attendance</a>
+      <a href="{% url 'leave_management:employee_balances' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-calendar-heart me-1"></i> Leave</a>
+      <a href="{% url 'payroll:salary_history' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-wallet2 me-1"></i> Salary</a>
+      {% if not exited %}
+        <a href="{% url 'employees:update' employee.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
+      {% endif %}
+      {% if not is_self and can_manage_account %}
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">More</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            {% if exited %}
+              <li><form method="post" action="{% url 'employees:rehire' employee.pk %}" data-confirm="Make {{ employee.full_name }} an active employee again and re-enable their login?">{% csrf_token %}
+                <button class="dropdown-item text-success"><i class="bi bi-arrow-counterclockwise me-2"></i>Rehire / undo exit</button></form></li>
+            {% else %}
+              <li><form method="post" action="{% url 'employees:reset_password' employee.pk %}" data-confirm="Issue a new temporary password for {{ employee.full_name }}?">{% csrf_token %}
+                <button class="dropdown-item"><i class="bi bi-key me-2"></i>Reset password</button></form></li>
+              <li><button class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#exitModal"><i class="bi bi-box-arrow-right me-2"></i>End employment</button></li>
+            {% endif %}
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="{% url 'employees:delete' employee.pk %}" data-confirm="Permanently delete this record? Only use this for records created by mistake. Employees with history cannot be deleted.">{% csrf_token %}
+              <button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Delete record</button></form></li>
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-briefcase me-1"></i> Job details</div>
+      <div class="card-body">
+        <dl class="dl-grid">
+          <dt>Department</dt><dd><a href="{% url 'departments:detail' employee.department_id %}">{{ employee.department.name }}</a></dd>
+          <dt>Designation</dt><dd>{{ employee.designation.title }}</dd>
+          <dt>Reporting manager</dt><dd>{% if employee.reporting_manager %}<a href="{% url 'employees:detail' employee.reporting_manager_id %}">{{ employee.reporting_manager.full_name }}</a>{% else %}—{% endif %}</dd>
+          <dt>Joining date</dt><dd>{{ employee.joining_date|date:"d M Y" }} <span class="text-muted small">({{ employee.tenure }})</span></dd>
+          <dt>Employment type</dt><dd>{{ employee.get_employment_type_display }}</dd>
+          <dt>Status</dt><dd>{{ employee.get_employment_status_display }}</dd>
+          {% if employee.exit_date %}<dt>Last working day</dt><dd>{{ employee.exit_date|date:"d M Y" }}</dd>{% endif %}
+          {% if headed_departments %}<dt>Heads</dt><dd>{% for d in headed_departments %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-person-lines-fill me-1"></i> Personal and contact details</div>
+      <div class="card-body">
+        <dl class="dl-grid">
+          <dt>Email</dt><dd>{{ employee.email }}</dd>
+          <dt>Username</dt><dd>{{ employee.user.username }}</dd>
+          <dt>Mobile</dt><dd>{{ employee.phone }}</dd>
+          <dt>Date of birth</dt><dd>{{ employee.date_of_birth|date:"d M Y" }}</dd>
+          <dt>Gender</dt><dd>{{ employee.get_gender_display }}</dd>
+          <dt>Address</dt><dd>{{ employee.address|linebreaksbr|default:"—" }}</dd>
+          <dt>Emergency contact</dt><dd>{% if employee.emergency_contact_name %}{{ employee.emergency_contact_name }} · {{ employee.emergency_contact_phone }}{% else %}—{% endif %}</dd>
+          <dt>Last login</dt><dd>{{ employee.user.last_login|date:"d M Y, H:i"|default:"Never" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-diagram-2 me-1"></i> Direct reports ({{ direct_reports|length }})</div>
+      {% if direct_reports %}
+        <ul class="list-group list-group-flush">
+          {% for r in direct_reports %}
+            <li class="list-group-item d-flex align-items-center gap-2">
+              {% avatar r.user %}
+              <a href="{% url 'employees:detail' r.pk %}" class="fw-semibold text-decoration-none">{{ r.full_name }}</a>
+              <span class="text-muted small">· {{ r.designation.title }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="card-body text-muted small">Nobody reports to {{ employee.full_name }}.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if not exited and not is_self and can_manage_account %}
+<div class="modal fade" id="exitModal" tabindex="-1" aria-labelledby="exitModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'employees:exit' employee.pk %}" class="modal-content" novalidate>
+      {% csrf_token %}
+      <div class="modal-header">
+        <h3 class="modal-title fs-5" id="exitModalLabel">End employment: {{ employee.full_name }}</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted">The record and all its history are kept. Their login is disabled, they are removed as department head, and anyone reporting to them is left without a manager for you to reassign.</p>
+        {% form_field exit_form.status %}
+        {% form_field exit_form.exit_date %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">End employment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

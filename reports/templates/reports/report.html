@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load portal_tags report_tags %}
+{% block title %}{{ definition.title }} · Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{% if report %}{{ report.title }}{% else %}{{ definition.title }}{% endif %}</h2>
+    <p class="subtitle">{{ definition.description }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if report %}
+      <a class="btn btn-outline-secondary" href="?{{ query }}{% if query %}&{% endif %}format=pdf"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</a>
+      <a class="btn btn-outline-secondary" href="?{{ query }}{% if query %}&{% endif %}format=xlsx"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Excel</a>
+    {% endif %}
+    <a href="{% url 'reports:index' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> All reports</a>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end" data-allow-resubmit novalidate>
+      {% for field in form %}
+        <div class="col-sm-6 col-lg">
+          <label for="{{ field.id_for_label }}" class="form-label small mb-1">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="col-sm-6 col-lg-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i> Show</button>
+        <a href="{% url 'reports:report' slug %}" class="btn btn-outline-secondary" aria-label="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+      {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+    </form>
+  </div>
+</div>
+
+{% if report %}
+  {% if report.summary %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {% for label, value in report.summary %}<span class="badge badge-soft-secondary fs-6 fw-normal">{{ label }}: <strong>{{ value }}</strong></span>{% endfor %}
+    </div>
+  {% endif %}
+  <div class="card">
+    {% if report.rows %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 report-table">
+        <thead><tr>{% for c in report.columns %}<th class="{% if c.numeric %}text-end{% endif %}">{{ c.label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in report.rows %}
+            <tr>{% for c, value in row|report_cells:report %}<td class="{% if c.numeric %}text-end{% endif %}{% if c.kind == 'longtext' %} wrap{% elif c.kind == 'date' or c.key == 'employee_id' %} nowrap{% endif %}">{% report_value value c %}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+        {% if report.totals %}
+          <tfoot><tr class="fw-semibold table-light">{% for c, value in report.totals_cells %}<td class="{% if c.numeric %}text-end{% endif %}">{% report_value value c %}</td>{% endfor %}</tr></tfoot>
+        {% endif %}
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state"><i class="bi bi-inboxes"></i>No records match these filters.</div>
+    {% endif %}
+    {% if report.note %}<div class="card-body small text-muted border-top">{{ report.note }}</div>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% comment %}
+One chart card. Drawn by static/js/charts.js from a JSON API.
+  title, icon  card header
+  kind         line | stacked-bar | hbar
+  src          API URL (the shape is documented in dashboard/api.py)
+  scoped       "1" if the page's month-range filter applies to it
+  link_url, link_text  optional header link
+{% endcomment %}
+<div class="card h-100 chart-card" data-chart="{{ kind }}" data-src="{{ src }}"{% if scoped %} data-range-scoped{% endif %}>
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-{{ icon }} me-1"></i> {{ title }}</span>
+    {% if link_url %}<a href="{{ link_url }}" class="small fw-normal">{{ link_text }}</a>{% endif %}
+  </div>
+  <div class="card-body">
+    <div class="chart-box" data-chart-box>
+      <canvas role="img" aria-label="{{ title }} chart. The same figures are in the table below."></canvas>
+      <div class="chart-message" data-chart-message aria-live="polite">Loading…</div>
+    </div>
+    <p class="chart-note" data-chart-note></p>
+    <details class="chart-table">
+      <summary>View as table</summary>
+      <div class="table-responsive" data-chart-table></div>
+    </details>
+  </div>
+</div>

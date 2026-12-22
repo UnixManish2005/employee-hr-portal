@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}My dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Hello, {{ request.user.first_name|default:request.user.username }}</h2>
+    <p class="subtitle">{% now "l, d F Y" %}</p>
+  </div>
+</div>
+{% if employee %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    {% url 'dashboard:employee' as next_url %}
+    {% include "attendance/_today_card.html" with next_url=next_url %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar3 me-1"></i> This month</span>
+        <a href="{% url 'attendance:my' %}" class="small">View history</a>
+      </div>
+      <div class="card-body">
+        <div class="display-6 fw-bold" style="color:var(--hr-navy)">{{ month_summary.attendance_display }}</div>
+        <div class="text-muted small mb-3">attendance so far</div>
+        <dl class="dl-grid mb-0">
+          <dt>Present</dt><dd>{{ month_summary.present }}{% if month_summary.late %} <span class="small text-muted">+ {{ month_summary.late }} late</span>{% endif %}</dd>
+          <dt>Work from home</dt><dd>{{ month_summary.wfh }}</dd>
+          <dt>Half days</dt><dd>{{ month_summary.half_day }}</dd>
+          <dt>Absent</dt><dd>{{ month_summary.absent }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-calendar-heart me-1"></i> My leave {% now "Y" %}</span>
+    <span class="d-flex gap-3"><a href="{% url 'leave_management:my' %}" class="small">History</a>{% if employee.is_current %}<a href="{% url 'leave_management:apply' %}" class="small fw-semibold">Apply for leave</a>{% endif %}</span>
+  </div>
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-4">
+      {% for b in leave_balances %}
+        <div>
+          <div class="fs-4 fw-bold" style="color:var(--hr-navy)">{% if b.paid %}{{ b.available|floatformat:"-1" }}<span class="fs-6 text-muted fw-normal"> / {{ b.allocated|floatformat:"-1" }}</span>{% else %}{{ b.used|floatformat:"-1" }}{% endif %}</div>
+          <div class="small text-muted">{{ b.leave_type.name }}{% if not b.paid %} taken{% endif %}</div>
+        </div>
+      {% empty %}
+        <span class="text-muted small">No leave types are set up yet.</span>
+      {% endfor %}
+    </div>
+    {% if upcoming_leave %}
+      <hr>
+      {% for a in upcoming_leave %}
+        <a href="{% url 'leave_management:detail' a.pk %}" class="d-flex justify-content-between small text-decoration-none text-reset mb-1"><span>{{ a.leave_type.name }} · {{ a.date_range_display }}</span><span class="badge badge-soft-{{ a.badge }}">{{ a.get_status_display }}</span></a>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% if employee %}
+{% include "dashboard/_range_filter.html" with heading="My trends" %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">{% url 'api:my_attendance_trend' as src %}{% url 'attendance:my' as link %}{% include "dashboard/_chart_card.html" with title="My attendance rate" icon="graph-up" kind="line" src=src scoped=1 link_url=link link_text="My attendance" %}</div>
+  <div class="col-lg-6">{% url 'api:my_pay_history' as src %}{% url 'payroll:my' as link %}{% include "dashboard/_chart_card.html" with title="My pay" icon="cash-stack" kind="stacked-bar" src=src scoped=1 link_url=link link_text="My payslips" %}</div>
+</div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-person-badge me-1"></i> About you</div>
+      <div class="card-body">
+        {% if employee %}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% avatar request.user "lg" %}
+            <div>
+              <div class="fw-bold fs-5" style="color:var(--hr-navy)">{{ employee.full_name }}</div>
+              <div class="text-muted">{{ employee.designation.title }} · {{ employee.department.name }}</div>
+              <span class="badge badge-soft-info mt-1">{{ employee.employee_id }}</span>
+            </div>
+          </div>
+          <dl class="dl-grid">
+            <dt>Reporting manager</dt><dd>{{ employee.reporting_manager.full_name|default:"—" }}</dd>
+            <dt>Joined</dt><dd>{{ employee.joining_date|date:"d M Y" }}</dd>
+          </dl>
+          {% if latest_payslip %}
+            <div class="d-flex justify-content-between align-items-center border rounded p-2 mt-3">
+              <div class="lh-sm"><div class="small text-muted">Latest payslip · {{ latest_payslip.period_label }}</div><div class="fw-bold">{{ latest_payslip.net_salary|inr }}</div></div>
+              <a href="{% url 'payroll:payslip' latest_payslip.pk %}?download=1" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i>PDF</a>
+            </div>
+          {% else %}
+            <p class="text-muted small mt-3 mb-0">Your payslips will appear here once HR processes payroll.</p>
+          {% endif %}
+        {% else %}
+          <p class="text-muted mb-0">You do not have an employee record yet. Please contact HR.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-lightning me-1"></i> Quick links</div>
+      <div class="list-group list-group-flush">
+        {% if employee %}<a href="{% url 'attendance:my' %}" class="list-group-item list-group-item-action"><i class="bi bi-calendar-check me-2"></i>My attendance</a>{% endif %}
+        {% if employee %}<a href="{% url 'leave_management:my' %}" class="list-group-item list-group-item-action"><i class="bi bi-calendar-heart me-2"></i>My leave</a>{% endif %}
+        {% if employee %}<a href="{% url 'payroll:my' %}" class="list-group-item list-group-item-action"><i class="bi bi-receipt me-2"></i>My payslips</a>{% endif %}
+        <a href="{% url 'accounts:profile' %}" class="list-group-item list-group-item-action"><i class="bi bi-person-circle me-2"></i>My profile</a>
+        {% if employee %}<a href="{% url 'employees:my_profile_edit' %}" class="list-group-item list-group-item-action"><i class="bi bi-pencil me-2"></i>Update my contact details</a>{% endif %}
+        <a href="{% url 'accounts:password_change' %}" class="list-group-item list-group-item-action"><i class="bi bi-key me-2"></i>Change password</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}{% include "dashboard/_analytics_scripts.html" %}{% endblock %}

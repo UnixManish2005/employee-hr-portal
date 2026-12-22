@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Salary · {{ employee.full_name }}{% endblock %}
+{% block page_title %}Payroll{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{% if structure %}Edit salary structure{% else %}New salary structure{% endif %}</h2>
+    <p class="subtitle">{{ employee.full_name }} · {{ employee.employee_id }}. All amounts are monthly, in INR.</p>
+  </div>
+  <a href="{% url 'payroll:salary_history' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-body">
+        {% if not can_manage %}<div class="alert alert-warning">Only a super admin can change this person's salary.</div>{% endif %}
+        <form method="post" novalidate data-salary-form>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          <div class="row g-3">
+            <div class="col-md-6">{% form_field form.effective_from %}</div>
+            <div class="col-md-6">{% form_field form.basic_salary %}</div>
+          </div>
+          <h6 class="text-uppercase small text-muted fw-semibold mt-2">Allowances</h6>
+          <div class="row g-3">
+            <div class="col-md-6">{% form_field form.house_rent_allowance %}</div>
+            <div class="col-md-6">{% form_field form.transport_allowance %}</div>
+            <div class="col-md-6">{% form_field form.medical_allowance %}</div>
+            <div class="col-md-6">{% form_field form.other_allowances %}</div>
+          </div>
+          <h6 class="text-uppercase small text-muted fw-semibold mt-2">Deductions <span class="fw-normal text-lowercase">(optional; leave at 0 if not applicable)</span></h6>
+          <div class="row g-3">
+            <div class="col-md-4">{% form_field form.provident_fund %}</div>
+            <div class="col-md-4">{% form_field form.tax_deduction %}</div>
+            <div class="col-md-4">{% form_field form.other_deductions %}</div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-8">{% form_field form.remarks %}</div>
+            <div class="col-md-4 d-flex align-items-center pt-md-3">{% form_field form.is_active %}</div>
+          </div>
+          <div class="mt-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"{% if not can_manage %} disabled{% endif %}><i class="bi bi-check2 me-1"></i> Save</button>
+            <a href="{% url 'payroll:salary_history' employee.pk %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calculator me-1"></i> Monthly total</div>
+      <div class="card-body">
+        <dl class="dl-grid mb-0">
+          <dt>Gross</dt><dd data-salary-gross>—</dd>
+          <dt>Deductions</dt><dd data-salary-deductions>—</dd>
+          <dt class="fw-semibold">Net</dt><dd class="fw-semibold" data-salary-net>—</dd>
+        </dl>
+        <p class="small text-muted mt-3 mb-0">For a full month with no unpaid leave and no bonus. Partial months and unpaid leave are worked out when payroll runs.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

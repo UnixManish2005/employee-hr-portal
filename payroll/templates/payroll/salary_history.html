@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Salary · {{ employee.full_name }}{% endblock %}
+{% block page_title %}Payroll{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    {% avatar employee.user "lg" %}
+    <div>
+      <h2 class="mb-0">{{ employee.full_name }}</h2>
+      <p class="subtitle mb-0">{{ employee.employee_id }} · {{ employee.designation.title }} · {{ employee.department.name }} · joined {{ employee.joining_date|date:"d M Y" }}</p>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'employees:detail' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-person me-1"></i> Profile</a>
+    {% if can_manage and employee.is_current %}<a href="{% url 'payroll:salary_create' employee.pk %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {% if current %}New salary (pay change){% else %}Add salary{% endif %}</a>{% endif %}
+  </div>
+</div>
+{% if not can_manage %}<div class="alert alert-info">Only a super admin can change this person's salary.</div>{% endif %}
+<div class="card mb-4">
+  <div class="card-header"><i class="bi bi-clock-history me-1"></i> Salary history</div>
+  {% if structures %}
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Effective from</th><th class="text-end">Basic</th><th class="text-end">Allowances</th><th class="text-end">Fixed deductions</th><th class="text-end">Monthly net</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for s in structures %}
+          <tr{% if s == current %} class="table-active"{% endif %}>
+            <td class="text-nowrap">{{ s.effective_from|date:"d M Y" }}{% if s.remarks %}<div class="small text-muted">{{ s.remarks }}</div>{% endif %}</td>
+            <td class="text-end">{{ s.basic_salary|inr }}</td><td class="text-end">{{ s.total_allowances|inr }}</td>
+            <td class="text-end">{{ s.fixed_deductions|inr }}</td><td class="text-end fw-semibold">{{ s.expected_net|inr }}</td>
+            <td>{% if s == current %}<span class="badge badge-soft-success">Current</span>{% elif not s.is_active %}<span class="badge badge-soft-secondary">Inactive</span>{% elif s.effective_from > current.effective_from %}<span class="badge badge-soft-info">Upcoming</span>{% else %}<span class="badge badge-soft-secondary">Past</span>{% endif %}</td>
+            <td class="text-end">{% if can_manage %}{% if s.pk in locked_ids %}<span class="small text-muted" title="Used for processed payroll"><i class="bi bi-lock"></i> Locked</span>{% else %}<a href="{% url 'payroll:salary_update' s.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>{% endif %}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-wallet2"></i>No salary has been recorded yet. Payroll skips employees without a salary structure.</div>
+  {% endif %}
+  <div class="card-body small text-muted border-top">A structure used for processed payroll is locked. To change pay, add a new structure with the date the change starts. PF and tax are optional amounts; nothing is calculated from statutory rates.</div>
+</div>
+<div class="card">
+  <div class="card-header"><i class="bi bi-receipt me-1"></i> Recent payroll</div>
+  {% if payrolls %}
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Month</th><th class="text-end">Net pay</th><th>Status</th><th></th></tr></thead>
+      <tbody>{% for p in payrolls %}<tr><td>{{ p.period_label }}</td><td class="text-end">{{ p.net_salary|inr }}</td><td><span class="badge badge-soft-{{ p.badge }}">{{ p.get_status_display }}</span></td><td class="text-end"><a href="{% url 'payroll:detail' p.pk %}" class="btn btn-sm btn-outline-secondary">View</a></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty-state"><i class="bi bi-receipt"></i>No payroll yet.</div>{% endif %}
+</div>
+{% endblock %}

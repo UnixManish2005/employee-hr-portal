@@ -1,0 +1,6 @@
+# Development and quality tools (not needed in production)
+-r requirements.txt
+coverage==7.18.0          # test coverage report
+ruff==0.17.8              # lint
+bandit==1.9.4             # security lint
+pip-audit==2.10.1         # known vulnerabilities in dependencies

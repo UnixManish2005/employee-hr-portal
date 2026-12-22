@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Payroll · {{ period_label }}{% endblock %}
+{% block page_title %}Payroll{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Payroll · {{ period_label }}</h2>
+    <p class="subtitle">{{ summary.count }} of {{ summary.eligible }} employees calculated{% if not_run %} · <span class="text-warning">{{ not_run }} not yet run</span>{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <div class="btn-group" role="group" aria-label="Month">
+      <a class="btn btn-outline-secondary" href="?month={{ previous_period }}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+      {% if next_period %}<a class="btn btn-outline-secondary" href="?month={{ next_period }}" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>{% endif %}
+    </div>
+    <a href="{% url 'payroll:salaries' %}" class="btn btn-outline-secondary"><i class="bi bi-wallet2 me-1"></i> Salary structures</a>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#runModal"><i class="bi bi-calculator me-1"></i> Run payroll</button>
+  </div>
+</div>
+
+<div class="stat-grid mb-4">
+  {% include "partials/_stat_card.html" with icon="cash-stack" tone="navy" value=summary.gross|inr label="Gross earnings" %}
+  {% include "partials/_stat_card.html" with icon="dash-circle" tone="red" value=summary.deductions|inr label="Deductions" %}
+  {% include "partials/_stat_card.html" with icon="wallet2" tone="green" value=summary.net|inr label="Net payout" %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="d-flex gap-2 flex-wrap">
+      <span class="badge badge-soft-secondary fs-6">{{ summary.by_status.DRAFT }} draft</span>
+      <span class="badge badge-soft-info fs-6">{{ summary.by_status.PROCESSED }} processed</span>
+      <span class="badge badge-soft-success fs-6">{{ summary.by_status.PAID }} paid</span>
+    </div>
+    <div class="ms-auto d-flex flex-wrap gap-2">
+      {% if summary.by_status.DRAFT %}
+      <form method="post" action="{% url 'payroll:process_month' %}">
+        {% csrf_token %}<input type="hidden" name="month" value="{{ period_value }}">
+        <button class="btn btn-success" data-confirm="Process all {{ summary.by_status.DRAFT }} drafts for {{ period_label }}? Figures are locked and payslips are issued."><i class="bi bi-check2-all me-1"></i> Process all drafts</button>
+      </form>
+      {% endif %}
+      {% if summary.by_status.PROCESSED %}
+      <form method="post" action="{% url 'payroll:mark_month_paid' %}" class="d-flex gap-2 align-items-center">
+        {% csrf_token %}<input type="hidden" name="month" value="{{ period_value }}">
+        <label for="month_paid_on" class="small text-muted text-nowrap">Paid on</label>
+        <input id="month_paid_on" type="date" name="paid_on" value="{% now 'Y-m-d' %}" max="{% now 'Y-m-d' %}" class="form-control" style="width:auto">
+        <button class="btn btn-outline-primary text-nowrap" data-confirm="Mark all {{ summary.by_status.PROCESSED }} processed records as paid?"><i class="bi bi-bank me-1"></i> Mark processed as paid</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <input type="hidden" name="month" value="{{ period_value }}">
+      <div class="col-lg-4"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Name or employee ID" aria-label="Search"></div></div>
+      <div class="col-sm-6 col-lg-3"><select name="department" class="form-select" aria-label="Department"><option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d.pk }}"{% if selected_department == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6 col-lg-3"><select name="status" class="form-select" aria-label="Status"><option value="">All statuses</option>
+        {% for value, label in status_choices %}<option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-lg-2 d-flex gap-2"><button class="btn btn-outline-primary flex-grow-1" type="submit" data-allow-resubmit>Filter</button>
+        <a href="?month={{ period_value }}" class="btn btn-outline-secondary" aria-label="Clear filters"><i class="bi bi-x-lg"></i></a></div>
+    </form>
+  </div>
+  {% if payrolls %}
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Employee</th><th class="text-end">Paid days</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net pay</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for p in payrolls %}
+          <tr>
+            <td><div class="d-flex align-items-center gap-2">{% avatar p.employee.user %}<div class="lh-sm"><span class="fw-semibold">{{ p.employee.full_name }}</span><div class="small text-muted">{{ p.employee.employee_id }} · {{ p.employee.department.name }}</div></div></div></td>
+            <td class="text-end">{{ p.paid_days|floatformat:"-1" }}/{{ p.working_days }}{% if p.unpaid_leave_days %} <i class="bi bi-info-circle text-muted" title="{{ p.unpaid_leave_days|floatformat:'-1' }} unpaid leave day(s)"></i>{% endif %}</td>
+            <td class="text-end">{{ p.gross_earnings|inr }}</td>
+            <td class="text-end">{{ p.total_deductions|inr }}</td>
+            <td class="text-end fw-semibold">{{ p.net_salary|inr }}</td>
+            <td><span class="badge badge-soft-{{ p.badge }}">{{ p.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              {% if p.is_issued %}<a href="{% url 'payroll:payslip' p.pk %}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" aria-label="Payslip PDF"><i class="bi bi-file-earmark-pdf"></i></a>{% endif %}
+              <a href="{% url 'payroll:detail' p.pk %}" class="btn btn-sm btn-outline-secondary">{% if p.is_draft %}Review{% else %}View{% endif %}</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/_pagination.html" %}
+  {% else %}
+    <div class="empty-state"><i class="bi bi-calculator"></i>{% if summary.count %}No records match these filters.{% else %}Payroll has not been run for {{ period_label }} yet. Click <strong>Run payroll</strong> to calculate drafts.{% endif %}</div>
+  {% endif %}
+</div>
+
+<div class="modal fade" id="runModal" tabindex="-1" aria-labelledby="runModalLabel" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="{% url 'payroll:run' %}">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title" id="runModalLabel">Run payroll</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted">Calculates a <strong>draft</strong> for everyone employed in the month who has a salary structure. Employees who already have payroll for the month are skipped. Nothing is final until you process it.</p>
+        {% form_field run_form.period %}
+        {% form_field run_form.department %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Calculate drafts</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+# Render Blueprint: New > Blueprint > pick this repository.
+# Render has no managed MySQL, so the database is an external MySQL service
+# (see docs/14_deployment.md §14.4). Values marked sync: false are typed in the
+# Render dashboard and never stored in the repository.
+services:
+  - type: web
+    name: hr-portal
+    runtime: python
+    plan: free
+    buildCommand: ./scripts/build.sh
+    startCommand: gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -
+    healthCheckPath: /health/
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DJANGO_SECRET_KEY
+        generateValue: true          # Render creates a long random key
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false                  # e.g. hr-portal.onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false                  # e.g. https://hr-portal.onrender.com
+      - key: DB_ENGINE
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_MODE
+        value: REQUIRED
+      - key: TIME_ZONE
+        value: Asia/Kolkata

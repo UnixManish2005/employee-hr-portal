@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Record attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{% if existing %}Correct attendance{% else %}Record attendance{% endif %}</h2>
+    <p class="subtitle">If a record already exists for the employee and date, it is updated. A reason is always required.</p>
+  </div>
+  <a href="{% url 'attendance:monitor' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+<div class="row">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-body">
+        {% if existing %}
+          <div class="alert alert-info small">Current record: <strong>{{ existing.get_status_display }}</strong>{% if existing.check_in %}, in {{ existing.check_in|time:"H:i" }}{% endif %}{% if existing.check_out %}, out {{ existing.check_out|time:"H:i" }}{% endif %}{% if existing.marked_by %} · last changed by {{ existing.marked_by.get_full_name|default:existing.marked_by.username }}{% endif %}.</div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          <div class="row g-3">
+            <div class="col-md-8">{% form_field form.employee %}</div>
+            <div class="col-md-4">{% form_field form.date %}</div>
+            <div class="col-md-4">{% form_field form.status %}</div>
+            <div class="col-md-4">{% form_field form.check_in_time %}</div>
+            <div class="col-md-4">{% form_field form.check_out_time %}</div>
+            <div class="col-12">{% form_field form.remarks %}</div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i> Save</button>
+            <a href="{% url 'attendance:monitor' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

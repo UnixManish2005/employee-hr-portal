@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}My profile{% endblock %}
+{% block page_title %}My profile{% endblock %}
+{% block content %}
+{% with u=request.user e=request.user.employee %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card text-center">
+      <div class="card-body py-4">
+        <div class="mb-3">{% avatar u "lg" %}</div>
+        <h2 class="h5 fw-bold mb-1">{{ u.get_full_name|default:u.username }}</h2>
+        {% if e %}<div class="text-muted small mb-2">{{ e.designation.title }} · {{ e.department.name }}</div>{% endif %}
+        <span class="badge badge-soft-info">{{ u.get_role_display }}</span>
+        {% if e %}<span class="badge badge-soft-secondary">{{ e.employee_id }}</span>{% endif %}
+        <div class="d-grid gap-2 mt-4">
+          {% if e %}<a href="{% url 'employees:my_profile_edit' %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit contact details</a>{% endif %}
+          <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary"><i class="bi bi-key me-1"></i> Change password</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    {% if e %}
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-briefcase me-1"></i> Job details</div>
+        <div class="card-body">
+          <dl class="dl-grid">
+            <dt>Employee ID</dt><dd>{{ e.employee_id }}</dd>
+            <dt>Department</dt><dd>{{ e.department.name }}</dd>
+            <dt>Designation</dt><dd>{{ e.designation.title }}</dd>
+            <dt>Reporting manager</dt><dd>{{ e.reporting_manager.full_name|default:"—" }}</dd>
+            <dt>Joining date</dt><dd>{{ e.joining_date|date:"d M Y" }}</dd>
+            <dt>Employment type</dt><dd>{{ e.get_employment_type_display }}</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-person-lines-fill me-1"></i> Contact details</div>
+        <div class="card-body">
+          <dl class="dl-grid">
+            <dt>Mobile</dt><dd>{{ e.phone }}</dd>
+            <dt>Address</dt><dd>{{ e.address|linebreaksbr|default:"—" }}</dd>
+            <dt>Emergency contact</dt><dd>{% if e.emergency_contact_name %}{{ e.emergency_contact_name }} · {{ e.emergency_contact_phone }}{% else %}—{% endif %}</dd>
+            <dt>Date of birth</dt><dd>{{ e.date_of_birth|date:"d M Y" }}</dd>
+          </dl>
+        </div>
+      </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-vcard me-1"></i> Account</div>
+      <div class="card-body">
+        <dl class="dl-grid">
+          <dt>Username</dt><dd>{{ u.username }}</dd>
+          <dt>Email</dt><dd>{{ u.email }}</dd>
+          <dt>Role</dt><dd>{{ u.get_role_display }}</dd>
+          <dt>Last login</dt><dd>{{ u.last_login|date:"d M Y, H:i"|default:"—" }}</dd>
+        </dl>
+        <p class="text-muted small mt-4 mb-0"><i class="bi bi-info-circle me-1"></i>Your name, email and job details are managed by HR.{% if not e %} You do not have an employee record yet.{% endif %}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

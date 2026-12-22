@@ -1,0 +1,15 @@
+# Lint settings: `ruff check .`
+line-length = 130
+target-version = "py312"
+extend-exclude = ["*/migrations/*", ".venv"]
+
+[lint]
+# pyflakes, pycodestyle, bugbear (likely bugs), Django-specific checks
+select = ["F", "E", "W", "B", "DJ"]
+ignore = [
+    "E731",   # small lambdas in tests read fine
+    "B904",   # `raise ... from` inside except: Django ValidationError messages are what users see
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["B008"]  # test helpers default to fixed, immutable dates

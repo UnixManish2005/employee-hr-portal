@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Employees</h2>
+    <p class="subtitle">{{ paginator.count }} record{{ paginator.count|pluralize }} found</p>
+  </div>
+  <a href="{% url 'employees:create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> Add employee</a>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <div class="col-lg-4">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Name, employee ID, email or phone" aria-label="Search employees">
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <select name="department" class="form-select" aria-label="Department">
+          <option value="">All departments</option>
+          {% for d in departments %}<option value="{{ d.pk }}"{% if selected_department == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <select name="type" class="form-select" aria-label="Employment type">
+          <option value="">All types</option>
+          {% for value, label in employment_types %}<option value="{{ value }}"{% if selected_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <select name="status" class="form-select" aria-label="Status">
+          {% for value, label in status_options %}<option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-grow-1" type="submit" data-allow-resubmit>Filter</button>
+        {% if filters_active %}<a href="{% url 'employees:list' %}" class="btn btn-outline-secondary" aria-label="Clear filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+      </div>
+      <input type="hidden" name="sort" value="{{ selected_sort }}">
+    </form>
+  </div>
+
+  {% if employees %}
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th><a class="text-reset text-decoration-none" href="?{% query_replace sort='' page='' %}">ID{% if not selected_sort %} <i class="bi bi-arrow-down-short"></i>{% endif %}</a></th>
+            <th><a class="text-reset text-decoration-none" href="?{% query_replace sort='name' page='' %}">Name{% if selected_sort == 'name' %} <i class="bi bi-arrow-down-short"></i>{% endif %}</a></th>
+            <th><a class="text-reset text-decoration-none" href="?{% query_replace sort='department' page='' %}">Department{% if selected_sort == 'department' %} <i class="bi bi-arrow-down-short"></i>{% endif %}</a></th>
+            <th>Designation</th>
+            <th>Type</th>
+            <th><a class="text-reset text-decoration-none" href="?{% query_replace sort='joined' page='' %}">Joined{% if selected_sort == 'joined' %} <i class="bi bi-arrow-down-short"></i>{% endif %}</a></th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in employees %}
+            <tr>
+              <td class="text-muted small">{{ e.employee_id }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% avatar e.user %}
+                  <div class="lh-sm">
+                    <a href="{% url 'employees:detail' e.pk %}" class="fw-semibold text-decoration-none">{{ e.full_name }}</a>
+                    <div class="small text-muted">{{ e.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ e.department.name }}</td>
+              <td>{{ e.designation.title }}</td>
+              <td>{{ e.get_employment_type_display }}</td>
+              <td class="text-nowrap">{{ e.joining_date|date:"d M Y" }}</td>
+              <td><span class="badge badge-soft-{{ e.status_badge }}">{{ e.get_employment_status_display }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/_pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <i class="bi bi-people"></i>
+      {% if filters_active %}No employees match your filters.{% else %}No employees yet. Add departments and designations first, then add employees.{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

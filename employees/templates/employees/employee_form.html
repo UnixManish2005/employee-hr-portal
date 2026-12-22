@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}{% if employee %}Edit {{ employee.full_name }}{% else %}Add employee{% endif %}{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{% url 'employees:list' %}">Employees</a></li>
+  {% if employee %}<li class="breadcrumb-item"><a href="{% url 'employees:detail' employee.pk %}">{{ employee.full_name }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if employee %}Edit{% else %}Add employee{% endif %}</li>
+</ol></nav>
+
+<div class="page-header">
+  <div>
+    <h2>{% if employee %}Edit {{ employee.full_name }} <span class="text-muted fs-6">{{ employee.employee_id }}</span>{% else %}Add employee{% endif %}</h2>
+    {% if not employee %}<p class="subtitle">An employee ID and a temporary password are generated when you save.</p>{% endif %}
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <div class="row g-4">
+    <div class="col-xl-6">
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-person-badge me-1"></i> Login account</div>
+        <div class="card-body">
+          {% if form.link_user %}{% form_field form.link_user %}{% endif %}
+          <div class="row" data-account-section>
+            {% form_field form.first_name "col-md-6" %}
+            {% form_field form.last_name "col-md-6" %}
+            {% form_field form.email "col-md-6" %}
+            {% if form.username %}{% form_field form.username "col-md-6" %}{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><i class="bi bi-person-lines-fill me-1"></i> Personal and contact details</div>
+        <div class="card-body">
+          <div class="row">
+            {% form_field form.date_of_birth "col-md-6" %}
+            {% form_field form.gender "col-md-6" %}
+            {% form_field form.phone "col-md-6" %}
+            {% form_field form.address "col-12" %}
+            {% form_field form.emergency_contact_name "col-md-6" %}
+            {% form_field form.emergency_contact_phone "col-md-6" %}
+            {% form_field form.profile_image "col-12" %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-6">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-briefcase me-1"></i> Job details</div>
+        <div class="card-body">
+          <div class="row">
+            {% form_field form.department "col-md-6" %}
+            {% form_field form.designation "col-md-6" %}
+            {% form_field form.reporting_manager "col-12" %}
+            {% form_field form.joining_date "col-md-6" %}
+            {% form_field form.employment_type "col-md-6" %}
+            {% form_field form.employment_status "col-md-6" %}
+            {% form_field form.exit_date "col-md-6" %}
+          </div>
+          <p class="small text-muted mb-0"><i class="bi bi-info-circle me-1"></i>Salary is recorded on the employee's Salary page (Payroll module). To record a resignation or termination, use <em>End employment</em> on the employee's page.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mt-4">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i> {% if employee %}Save changes{% else %}Add employee{% endif %}</button>
+    <a href="{% if employee %}{% url 'employees:detail' employee.pk %}{% else %}{% url 'employees:list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}

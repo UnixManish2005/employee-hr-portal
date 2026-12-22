@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}HR dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Welcome, {{ request.user.first_name|default:request.user.username }}</h2>
+    <p class="subtitle">HR overview · {% now "l, d F Y" %}</p>
+  </div>
+  <a href="{% url 'employees:create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> Add employee</a>
+</div>
+{% include "dashboard/_workforce_cards.html" %}
+{% include "dashboard/_attendance_today.html" %}
+{% include "dashboard/_range_filter.html" with heading="Trends" %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">{% url 'api:attendance_trend' as src %}{% url 'attendance:monitor' as link %}{% include "dashboard/_chart_card.html" with title="Attendance rate by month" icon="graph-up" kind="line" src=src scoped=1 link_url=link link_text="Attendance monitor" %}</div>
+  <div class="col-lg-6">{% url 'api:payroll_trend' as src %}{% url 'payroll:list' as link %}{% include "dashboard/_chart_card.html" with title="Payroll cost by month" icon="cash-stack" kind="stacked-bar" src=src scoped=1 link_url=link link_text="Payroll" %}</div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6">{% include "dashboard/_leave_overview.html" %}</div>
+  <div class="col-lg-6">{% include "dashboard/_payroll_overview.html" %}</div>
+  <div class="col-lg-6">{% url 'api:departments' as src %}{% url 'departments:list' as link %}{% include "dashboard/_chart_card.html" with title="Employees by department" icon="diagram-3" kind="hbar" src=src link_url=link link_text="All departments" %}</div>
+  <div class="col-lg-6">{% include "dashboard/_recent_joiners.html" %}</div>
+</div>
+{% endblock %}
+{% block extra_js %}{% include "dashboard/_analytics_scripts.html" %}{% endblock %}

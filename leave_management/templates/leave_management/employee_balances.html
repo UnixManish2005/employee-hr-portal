@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Leave · {{ employee.full_name }}{% endblock %}
+{% block page_title %}Leave requests{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    {% avatar employee.user "lg" %}
+    <div>
+      <h2 class="mb-0">{{ employee.full_name }}</h2>
+      <p class="subtitle mb-0">{{ employee.employee_id }} · {{ employee.designation.title }} · {{ employee.department.name }} · joined {{ employee.joining_date|date:"d M Y" }}</p>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="get">
+      <select name="year" class="form-select" aria-label="Year" onchange="this.form.submit()">
+        {% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+    </form>
+    <a href="{% url 'employees:detail' employee.pk %}" class="btn btn-outline-secondary"><i class="bi bi-person me-1"></i> Profile</a>
+    {% if employee.is_current and can_adjust %}<a href="{% url 'leave_management:record' %}?employee={{ employee.pk }}" class="btn btn-primary"><i class="bi bi-pencil-square me-1"></i> Record leave</a>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header"><i class="bi bi-wallet2 me-1"></i> Balances {{ year }}</div>
+  {% if balances %}
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Leave type</th><th>Allocated</th><th>Used</th><th>Pending</th><th>Available</th><th class="text-end"></th></tr></thead>
+      <tbody>
+        {% for b in balances %}
+          <tr>
+            <td>{{ b.leave_type.name }}{% if not b.leave_type.is_active %} <span class="badge badge-soft-secondary">Inactive</span>{% endif %}</td>
+            {% if b.paid %}
+              <td>{{ b.allocated|floatformat:"-1" }}</td><td>{{ b.used|floatformat:"-1" }}</td><td>{{ b.pending|floatformat:"-1" }}</td>
+              <td class="fw-semibold">{{ b.available|floatformat:"-1" }}</td>
+              <td class="text-end">
+                {% if can_adjust %}
+                <form method="post" action="{% url 'leave_management:adjust_balance' b.balance.pk %}" class="d-inline-flex gap-1 align-items-center">
+                  {% csrf_token %}
+                  <label class="visually-hidden" for="alloc-{{ b.balance.pk }}">Allocated days for {{ b.leave_type.name }}</label>
+                  <input id="alloc-{{ b.balance.pk }}" type="number" name="allocated_days" step="0.5" min="0" max="365" value="{{ b.allocated|floatformat:'-1' }}" class="form-control form-control-sm" style="width:5.5rem">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Set</button>
+                </form>
+                {% endif %}
+              </td>
+            {% else %}
+              <td class="text-muted">—</td><td>{{ b.used|floatformat:"-1" }}</td><td>{{ b.pending|floatformat:"-1" }}</td><td class="text-muted">Unpaid</td><td></td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-wallet2"></i>No balances for {{ year }}.</div>
+  {% endif %}
+  <div class="card-body small text-muted border-top">Allocations for a joining year are pro-rated. Changing an allocation here affects only this employee and year; it cannot go below days already used or pending.</div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-list-ul me-1"></i> Requests {{ year }}</div>
+  {% if applications %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Applied</th><th></th></tr></thead>
+        <tbody>{% include "leave_management/_application_rows.html" %}</tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-calendar-heart"></i>No leave requests in {{ year }}.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Payroll · {{ payroll.employee.full_name }} · {{ payroll.period_label }}{% endblock %}
+{% block page_title %}{% if is_hr %}Payroll{% else %}My payslips{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    {% avatar payroll.employee.user "lg" %}
+    <div>
+      <h2 class="mb-0">{{ payroll.period_label }}</h2>
+      <p class="subtitle mb-0">{{ payroll.employee.full_name }} · {{ payroll.employee.employee_id }} · {{ payroll.employee.designation.title }}, {{ payroll.employee.department.name }}</p>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if payroll.is_issued %}
+      <a href="{% url 'payroll:payslip' payroll.pk %}" class="btn btn-outline-secondary" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i> View payslip</a>
+      <a href="{% url 'payroll:payslip' payroll.pk %}?download=1" class="btn btn-primary"><i class="bi bi-download me-1"></i> Download PDF</a>
+    {% endif %}
+    <a href="{% if is_hr %}{% url 'payroll:list' %}?month={{ payroll.period_value }}{% else %}{% url 'payroll:my' %}{% endif %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-receipt me-1"></i> Pay details</span>
+        <span class="badge badge-soft-{{ payroll.badge }} fs-6">{{ payroll.get_status_display }}</span>
+      </div>
+      <div class="card-body">
+        <dl class="dl-grid mb-3">
+          <dt>Working days</dt><dd>{{ payroll.working_days }}</dd>
+          {% if payroll.is_prorated %}<dt>Days employed</dt><dd>{{ payroll.employed_days }}</dd>{% endif %}
+          <dt>Unpaid leave days</dt><dd>{{ payroll.unpaid_leave_days|floatformat:"-1" }}</dd>
+          <dt>Paid days</dt><dd>{{ payroll.paid_days|floatformat:"-1" }}</dd>
+          {% if payroll.payslip and payroll.is_issued %}<dt>Payslip no.</dt><dd>{{ payroll.payslip.payslip_number }}</dd>{% endif %}
+          {% if payroll.processed_at %}<dt>Processed</dt><dd>{{ payroll.processed_at|date:"d M Y, H:i" }}{% if is_hr and payroll.processed_by %} by {{ payroll.processed_by.get_full_name|default:payroll.processed_by.username }}{% endif %}</dd>{% endif %}
+          {% if payroll.paid_on %}<dt>Paid on</dt><dd>{{ payroll.paid_on|date:"d M Y" }}</dd>{% endif %}
+          {% if payroll.remarks %}<dt>Remarks</dt><dd>{{ payroll.remarks }}</dd>{% endif %}
+        </dl>
+        {% include "payroll/_breakdown.html" %}
+      </div>
+    </div>
+  </div>
+  {% if is_hr %}
+  <div class="col-lg-4">
+    {% if payroll.is_draft %}
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-pencil me-1"></i> Draft</div>
+        <div class="card-body">
+          <form method="post" action="{% url 'payroll:update_draft' payroll.pk %}">
+            {% csrf_token %}
+            {% if can_set_bonus %}{% form_field draft_form.bonus %}{% else %}<input type="hidden" name="bonus" value="{{ payroll.bonus }}"><p class="small text-muted">Only a super admin can set a bonus for this person.</p>{% endif %}
+            {% form_field draft_form.remarks %}
+            <button class="btn btn-outline-primary w-100" type="submit">Save and recalculate</button>
+          </form>
+          <hr>
+          <form method="post" action="{% url 'payroll:process' payroll.pk %}" class="mb-2">
+            {% csrf_token %}
+            <button class="btn btn-success w-100" data-confirm="Process this payroll? The figures are locked and the payslip is issued."><i class="bi bi-check2 me-1"></i> Process and issue payslip</button>
+          </form>
+          <div class="d-flex gap-2">
+            <form method="post" action="{% url 'payroll:recalculate' payroll.pk %}" class="flex-grow-1">{% csrf_token %}<button class="btn btn-outline-secondary w-100 btn-sm">Recalculate</button></form>
+            <form method="post" action="{% url 'payroll:delete' payroll.pk %}" class="flex-grow-1">{% csrf_token %}<button class="btn btn-outline-danger w-100 btn-sm" data-confirm="Delete this draft?">Delete draft</button></form>
+          </div>
+          <p class="small text-muted mt-3 mb-0">Drafts are recalculated when processed, so later leave or salary changes are included.</p>
+        </div>
+      </div>
+    {% elif payroll.status == "PROCESSED" %}
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-bank me-1"></i> Payment</div>
+        <div class="card-body">
+          <form method="post" action="{% url 'payroll:mark_paid' payroll.pk %}">
+            {% csrf_token %}
+            {% form_field paid_form.paid_on %}
+            <button class="btn btn-primary w-100" type="submit">Mark as paid</button>
+          </form>
+        </div>
+      </div>
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-arrow-counterclockwise me-1"></i> Reopen</div>
+        <div class="card-body">
+          <form method="post" action="{% url 'payroll:revert' payroll.pk %}">
+            {% csrf_token %}
+            {% form_field reason_form.reason %}
+            <button class="btn btn-outline-danger w-100" data-confirm="Reopen as draft? The issued payslip will be withdrawn.">Reopen as draft</button>
+          </form>
+          <p class="small text-muted mt-2 mb-0">Use this to correct a mistake before payment.</p>
+        </div>
+      </div>
+    {% endif %}
+    {% if payroll.is_issued %}
+      <form method="post" action="{% url 'payroll:regenerate' payroll.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary w-100">Regenerate payslip PDF</button></form>
+    {% endif %}
+    <a href="{% url 'payroll:salary_history' payroll.employee.pk %}" class="btn btn-sm btn-link w-100 mt-2">Salary history for {{ payroll.employee.full_name }}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

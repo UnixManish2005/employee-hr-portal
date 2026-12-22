@@ -1,0 +1,9 @@
+{% extends "auth_base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block brand_icon %}bi-signpost-split{% endblock %}
+{% block heading %}Page not found{% endblock %}
+{% block subheading %}Error 404{% endblock %}
+{% block content %}
+<p class="text-center">The page you are looking for does not exist, or you do not have access to it.</p>
+<a href="{% url 'dashboard:home' %}" class="btn btn-primary w-100">Go to my dashboard</a>
+{% endblock %}

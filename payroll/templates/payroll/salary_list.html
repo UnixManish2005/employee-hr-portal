@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Salary structures{% endblock %}
+{% block page_title %}Payroll{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Salary structures</h2>
+    <p class="subtitle">Current monthly pay for each employee{% if missing_count %} · <a href="?missing=1" class="text-warning">{{ missing_count }} without a salary</a>{% endif %}</p>
+  </div>
+  <a href="{% url 'payroll:list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Payroll</a>
+</div>
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <div class="col-lg-5"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Name or employee ID" aria-label="Search"></div></div>
+      <div class="col-sm-6 col-lg-3"><select name="department" class="form-select" aria-label="Department"><option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d.pk }}"{% if selected_department == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6 col-lg-2 d-flex align-items-center"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="missing" value="1" id="missing"{% if missing %} checked{% endif %}><label class="form-check-label" for="missing">Missing only</label></div></div>
+      <div class="col-lg-2 d-flex gap-2"><button class="btn btn-outline-primary flex-grow-1" type="submit" data-allow-resubmit>Filter</button>
+        <a href="{% url 'payroll:salaries' %}" class="btn btn-outline-secondary" aria-label="Clear filters"><i class="bi bi-x-lg"></i></a></div>
+    </form>
+  </div>
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Employee</th><th>Since</th><th class="text-end">Basic</th><th class="text-end">Allowances</th><th class="text-end">Fixed deductions</th><th class="text-end">Monthly net</th><th></th></tr></thead>
+      <tbody>
+        {% for e, s in rows %}
+          <tr>
+            <td><div class="d-flex align-items-center gap-2">{% avatar e.user %}<div class="lh-sm"><span class="fw-semibold">{{ e.full_name }}</span><div class="small text-muted">{{ e.employee_id }} · {{ e.designation.title }}</div></div></div></td>
+            {% if s %}
+              <td class="text-nowrap">{{ s.effective_from|date:"d M Y" }}</td>
+              <td class="text-end">{{ s.basic_salary|inr }}</td><td class="text-end">{{ s.total_allowances|inr }}</td>
+              <td class="text-end">{{ s.fixed_deductions|inr }}</td><td class="text-end fw-semibold">{{ s.expected_net|inr }}</td>
+            {% else %}
+              <td colspan="5"><span class="badge badge-soft-warning">No salary structure</span> <span class="small text-muted">Payroll will skip this person.</span></td>
+            {% endif %}
+            <td class="text-end"><a href="{% url 'payroll:salary_history' e.pk %}" class="btn btn-sm btn-outline-secondary">{% if s %}Manage{% else %}Add{% endif %}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/_pagination.html" %}
+  {% else %}
+    <div class="empty-state"><i class="bi bi-wallet2"></i>{% if missing %}Everyone has a salary structure.{% else %}No employees match these filters.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

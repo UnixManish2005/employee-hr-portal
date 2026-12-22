@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Daily attendance</h2>
+    <p class="subtitle">{{ day|date:"l, d F Y" }}{% if is_today %} · today{% endif %}{% if not overview.working_day %} · <span class="text-warning">not a working day</span>{% endif %}</p>
+  </div>
+  <a href="{% url 'attendance:record' %}?date={{ day|date:'Y-m-d' }}" class="btn btn-primary"><i class="bi bi-pencil-square me-1"></i> Record attendance</a>
+</div>
+
+<div class="stat-grid mb-4">
+  {% include "partials/_stat_card.html" with icon="people" tone="navy" value=overview.total label="Employees" %}
+  {% include "partials/_stat_card.html" with icon="check-circle" tone="green" value=overview.present label="Attended" %}
+  {% include "partials/_stat_card.html" with icon="alarm" tone="amber" value=overview.late label="Late" %}
+  {% include "partials/_stat_card.html" with icon="house" tone="sky" value=overview.wfh label="WFH" %}
+  {% include "partials/_stat_card.html" with icon="x-circle" tone="red" value=overview.absent label="Absent" %}
+  {% include "partials/_stat_card.html" with icon="airplane" tone="navy" value=overview.on_leave label="On leave" %}
+  {% if is_today %}{% include "partials/_stat_card.html" with icon="hourglass-split" tone="amber" value=overview.not_checked_in label="Not checked in" %}{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <div class="col-sm-6 col-lg-3">
+        <div class="input-group">
+          <a class="btn btn-outline-secondary" href="?{% query_replace date=previous_day|date:'Y-m-d' page='' %}" aria-label="Previous day"><i class="bi bi-chevron-left"></i></a>
+          <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}" class="form-control" aria-label="Date">
+          {% if next_day %}<a class="btn btn-outline-secondary" href="?{% query_replace date=next_day|date:'Y-m-d' page='' %}" aria-label="Next day"><i class="bi bi-chevron-right"></i></a>{% endif %}
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Name or employee ID" aria-label="Search">
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg">
+        <select name="department" class="form-select" aria-label="Department">
+          <option value="">All departments</option>
+          {% for d in departments %}<option value="{{ d.pk }}"{% if selected_department == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg">
+        <select name="status" class="form-select" aria-label="Status">
+          {% for value, label in status_choices %}<option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-auto d-flex gap-2">
+        <button class="btn btn-outline-primary flex-grow-1" type="submit" data-allow-resubmit>Filter</button>
+        <a href="{% url 'attendance:monitor' %}" class="btn btn-outline-secondary" aria-label="Reset filters"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </form>
+  </div>
+
+  {% if rows %}
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Employee</th><th>Department</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Hours</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% avatar r.employee.user %}
+                  <div class="lh-sm">
+                    <a href="{% url 'attendance:employee_history' r.employee.pk %}" class="fw-semibold text-decoration-none">{{ r.employee.full_name }}</a>
+                    <div class="small text-muted">{{ r.employee.employee_id }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ r.employee.department.name }}</td>
+              <td><span class="badge badge-soft-{{ r.badge }}">{{ r.label }}</span>{% if r.record.was_corrected %} <i class="bi bi-pencil-fill text-muted small" title="Recorded or corrected by HR: {{ r.record.remarks }}"></i>{% endif %}</td>
+              <td>{{ r.record.check_in|time:"H:i"|default:"—" }}</td>
+              <td>{{ r.record.check_out|time:"H:i"|default:"—" }}</td>
+              <td>{% if r.record.check_out %}{{ r.record.work_hours }}{% else %}—{% endif %}</td>
+              <td class="text-end">
+                {% if r.employee.user_id != request.user.pk or request.user.is_super_admin %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'attendance:record' %}?employee={{ r.employee.pk }}&date={{ day|date:'Y-m-d' }}">{% if r.record %}Correct{% else %}Record{% endif %}</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/_pagination.html" %}
+  {% else %}
+    <div class="empty-state"><i class="bi bi-calendar-x"></i>No employees match these filters for this date.</div>
+  {% endif %}
+</div>
+{% endblock %}

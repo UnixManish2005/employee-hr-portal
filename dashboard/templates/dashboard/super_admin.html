@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Super Admin dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Welcome, {{ request.user.first_name|default:request.user.username }}</h2>
+    <p class="subtitle">System overview for {{ system_settings.company_name }}</p>
+  </div>
+</div>
+{% include "dashboard/_workforce_cards.html" %}
+{% include "dashboard/_attendance_today.html" %}
+{% include "dashboard/_range_filter.html" with heading="Trends" %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">{% url 'api:attendance_trend' as src %}{% url 'attendance:monitor' as link %}{% include "dashboard/_chart_card.html" with title="Attendance rate by month" icon="graph-up" kind="line" src=src scoped=1 link_url=link link_text="Attendance monitor" %}</div>
+  <div class="col-lg-6">{% url 'api:payroll_trend' as src %}{% url 'payroll:list' as link %}{% include "dashboard/_chart_card.html" with title="Payroll cost by month" icon="cash-stack" kind="stacked-bar" src=src scoped=1 link_url=link link_text="Payroll" %}</div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">{% include "dashboard/_leave_overview.html" %}</div>
+  <div class="col-lg-6">{% include "dashboard/_payroll_overview.html" %}</div>
+  <div class="col-lg-6">{% url 'api:departments' as src %}{% url 'departments:list' as link %}{% include "dashboard/_chart_card.html" with title="Employees by department" icon="diagram-3" kind="hbar" src=src link_url=link link_text="All departments" %}</div>
+  <div class="col-lg-6">{% include "dashboard/_recent_joiners.html" %}</div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-shield-check me-1"></i> Accounts</div>
+      <div class="card-body">
+        <dl class="dl-grid">
+          <dt>Active logins</dt><dd>{{ summary.active_users }}</dd>
+          <dt>HR administrators</dt><dd>{{ summary.hr_admins }}</dd>
+          <dt>Employee logins</dt><dd>{{ summary.employees }}</dd>
+          <dt>Awaiting first login</dt><dd>{{ summary.pending_password_change }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-lightning me-1"></i> Quick actions</div>
+      <div class="list-group list-group-flush">
+        <a href="{% url 'employees:create' %}" class="list-group-item list-group-item-action"><i class="bi bi-person-plus me-2"></i>Add an employee</a>
+        <a href="{% url 'accounts:hr_admin_create' %}" class="list-group-item list-group-item-action"><i class="bi bi-person-badge me-2"></i>Add an HR administrator</a>
+        <a href="{% url 'core:system_settings' %}" class="list-group-item list-group-item-action"><i class="bi bi-gear me-2"></i>System settings</a>
+        <a href="{% url 'admin:index' %}" class="list-group-item list-group-item-action"><i class="bi bi-tools me-2"></i>Django admin (data maintenance)</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}{% include "dashboard/_analytics_scripts.html" %}{% endblock %}

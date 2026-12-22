@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}{{ department.name }}{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{% url 'departments:list' %}">Departments</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ department.name }}</li>
+</ol></nav>
+
+<div class="page-header">
+  <div>
+    <h2>{{ department.name }} <span class="badge badge-soft-info align-middle fs-6">{{ department.code }}</span>
+      {% if not department.is_active %}<span class="badge badge-soft-secondary align-middle fs-6">Inactive</span>{% endif %}</h2>
+    <p class="subtitle">{{ department.description|default:"No description." }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'departments:update' department.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
+    <form method="post" action="{% url 'departments:delete' department.pk %}" data-confirm="Delete the {{ department.name }} department? This cannot be undone.">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i> Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">{% include "partials/_stat_card.html" with icon="people" tone="navy" value=employees|length label="Current employees" %}</div>
+  <div class="col-sm-4">{% include "partials/_stat_card.html" with icon="person-vcard" tone="sky" value=designations|length label="Designations" %}</div>
+  <div class="col-sm-4">
+    <div class="card stat-card">
+      <div class="stat-icon tone-green"><i class="bi bi-person-check"></i></div>
+      <div>
+        <div class="fw-semibold" style="color:var(--hr-navy)">{% if department.head %}{{ department.head.full_name }}{% else %}Not assigned{% endif %}</div>
+        <div class="stat-label">Department head</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-person-vcard me-1"></i> Designations</span>
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#designationModal"><i class="bi bi-plus-lg"></i> Add</button>
+      </div>
+      {% if designations %}
+        <div class="table-responsive"><table class="table">
+          <thead><tr><th>Title</th><th>Level</th><th class="text-end">Employees</th><th></th></tr></thead>
+          <tbody>
+            {% for d in designations %}
+              <tr>
+                <td>{{ d.title }}{% if not d.is_active %} <span class="badge badge-soft-secondary">Inactive</span>{% endif %}</td>
+                <td>{{ d.level }}</td>
+                <td class="text-end">{{ d.headcount }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'departments:designation_update' d.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Edit {{ d.title }}"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{% url 'departments:designation_delete' d.pk %}" class="d-inline" data-confirm="Delete the designation {{ d.title }}?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ d.title }}"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <div class="empty-state"><i class="bi bi-person-vcard"></i>No designations yet. Add one before assigning employees.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-people me-1"></i> Current employees</div>
+      {% if employees %}
+        <ul class="list-group list-group-flush">
+          {% for e in employees %}
+            <li class="list-group-item d-flex align-items-center gap-2">
+              {% avatar e.user %}
+              <div class="flex-grow-1 lh-sm">
+                <a href="{% url 'employees:detail' e.pk %}" class="fw-semibold text-decoration-none">{{ e.full_name }}</a>
+                <div class="small text-muted">{{ e.designation.title }}</div>
+              </div>
+              <small class="text-muted">{{ e.employee_id }}</small>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state"><i class="bi bi-people"></i>No employees in this department yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# Add-designation modal. If the submission had errors, the page re-opens it. #}
+<div class="modal fade" id="designationModal" tabindex="-1" aria-labelledby="designationModalLabel" aria-hidden="true"{% if open_designation_modal %} data-open-on-load{% endif %}>
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'departments:designation_create' department.pk %}" class="modal-content" novalidate>
+      {% csrf_token %}
+      <div class="modal-header">
+        <h3 class="modal-title fs-5" id="designationModalLabel">Add designation to {{ department.name }}</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          {% form_field designation_form.title "col-8" %}
+          {% form_field designation_form.level "col-4" %}
+          {% form_field designation_form.description "col-12" %}
+          {% form_field designation_form.is_active "col-12" %}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add designation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

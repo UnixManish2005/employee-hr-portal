@@ -1,0 +1,53 @@
+{% load portal_tags %}
+{% comment %}Monthly cards and day table. Needs: summary, month nav vars; optional hr_employee for correction links.{% endcomment %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="btn-group" role="group" aria-label="Month navigation">
+    <a class="btn btn-outline-secondary" href="?{% query_replace month=previous_month %}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+    <span class="btn btn-outline-secondary disabled fw-semibold" style="min-width:10rem">{{ month_label }}</span>
+    {% if next_month %}<a class="btn btn-outline-secondary" href="?{% query_replace month=next_month %}" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>
+    {% else %}<span class="btn btn-outline-secondary disabled"><i class="bi bi-chevron-right"></i></span>{% endif %}
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <input type="month" name="month" value="{{ month_value }}" max="{{ max_month }}" class="form-control" aria-label="Choose month">
+    <button class="btn btn-outline-primary" type="submit" data-allow-resubmit>Go</button>
+  </form>
+</div>
+
+<div class="stat-grid mb-4">
+  {% include "partials/_stat_card.html" with icon="percent" tone="navy" value=summary.attendance_display label="Attendance" %}
+  {% include "partials/_stat_card.html" with icon="check-circle" tone="green" value=summary.present label="Present" %}
+  {% include "partials/_stat_card.html" with icon="alarm" tone="amber" value=summary.late label="Late" %}
+  {% include "partials/_stat_card.html" with icon="house" tone="sky" value=summary.wfh label="WFH" %}
+  {% include "partials/_stat_card.html" with icon="circle-half" tone="sky" value=summary.half_day label="Half days" %}
+  {% include "partials/_stat_card.html" with icon="x-circle" tone="red" value=summary.absent label="Absent" %}
+  {% include "partials/_stat_card.html" with icon="airplane" tone="navy" value=summary.on_leave label="On leave" %}
+</div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+    <span><i class="bi bi-calendar3 me-1"></i> Daily record</span>
+    <span class="small text-muted">{{ summary.working_days }} working days · {{ summary.total_hours }} h total · {{ summary.average_hours }} h average{% if summary.missed_checkout %} · <span class="text-danger">{{ summary.missed_checkout }} missed check-out{{ summary.missed_checkout|pluralize }}</span>{% endif %}</span>
+  </div>
+  {% if summary.days %}
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Hours</th><th>Remarks</th>{% if hr_employee %}<th class="text-end">Action</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for d in summary.days %}
+          <tr{% if not d.working %} class="text-muted"{% endif %}>
+            <td class="text-nowrap">{{ d.date|date:"d M" }} <span class="small text-muted">{{ d.date|date:"D" }}</span></td>
+            <td><span class="badge badge-soft-{{ d.badge }}">{{ d.label }}</span></td>
+            <td>{{ d.record.check_in|time:"H:i"|default:"—" }}</td>
+            <td>{% if d.record.is_open and d.date < today %}<span class="text-danger small">Missed</span>{% else %}{{ d.record.check_out|time:"H:i"|default:"—" }}{% endif %}</td>
+            <td>{% if d.record.check_out %}{{ d.record.work_hours }}{% else %}—{% endif %}</td>
+            <td class="small">{{ d.record.remarks|default:"" }}</td>
+            {% if hr_employee %}<td class="text-end">{% if d.working or d.record %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'attendance:record' %}?employee={{ hr_employee.pk }}&date={{ d.date|date:'Y-m-d' }}">{% if d.record %}Correct{% else %}Record{% endif %}</a>{% endif %}</td>{% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-calendar-x"></i>No days to show for this month.</div>
+  {% endif %}
+</div>

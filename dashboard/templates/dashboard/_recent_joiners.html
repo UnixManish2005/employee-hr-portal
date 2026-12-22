@@ -1,0 +1,23 @@
+{% load portal_tags %}
+<div class="card h-100">
+  <div class="card-header d-flex justify-content-between">
+    <span><i class="bi bi-person-plus me-1"></i> Recent joiners</span>
+    <a href="{% url 'employees:list' %}?sort=joined" class="small">View all</a>
+  </div>
+  {% if recent_joiners %}
+    <ul class="list-group list-group-flush">
+      {% for e in recent_joiners %}
+        <li class="list-group-item d-flex align-items-center gap-2 py-2">
+          {% avatar e.user %}
+          <div class="flex-grow-1 lh-sm">
+            <a href="{% url 'employees:detail' e.pk %}" class="fw-semibold text-decoration-none">{{ e.full_name }}</a>
+            <div class="small text-muted">{{ e.designation.title }} · {{ e.department.name }}</div>
+          </div>
+          <small class="text-muted text-nowrap">{{ e.joining_date|date:"d M Y" }}</small>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-people"></i>No employees yet.</div>
+  {% endif %}
+</div>

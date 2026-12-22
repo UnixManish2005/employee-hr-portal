@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Notifications</h2><p class="subtitle">{% if unread_total %}{{ unread_total }} unread{% else %}You're all caught up.{% endif %}</p></div>
+  {% if unread_total %}
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">
+    {% csrf_token %}<button class="btn btn-outline-primary"><i class="bi bi-check2-all me-1"></i> Mark all as read</button>
+  </form>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="card-body border-bottom d-flex flex-wrap gap-2 align-items-center">
+    <ul class="nav nav-pills">
+      <li class="nav-item"><a class="nav-link{% if show != 'unread' %} active{% endif %}" href="?show=all{% if category %}&category={{ category }}{% endif %}">All</a></li>
+      <li class="nav-item"><a class="nav-link{% if show == 'unread' %} active{% endif %}" href="?show=unread{% if category %}&category={{ category }}{% endif %}">Unread{% if unread_total %} <span class="badge bg-danger ms-1">{{ unread_total }}</span>{% endif %}</a></li>
+    </ul>
+    <form method="get" class="ms-auto d-flex gap-2" data-allow-resubmit>
+      <input type="hidden" name="show" value="{{ show }}">
+      <select name="category" class="form-select" aria-label="Category" onchange="this.form.submit()">
+        <option value="">All categories</option>
+        {% for value, label in categories %}<option value="{{ value }}"{% if category == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-outline-primary">Filter</button></noscript>
+    </form>
+  </div>
+  {% if notifications %}
+  <ul class="list-group list-group-flush">
+    {% for n in notifications %}
+      <li class="list-group-item notif-row d-flex gap-3 align-items-start py-3{% if not n.is_read %} unread{% endif %}">
+        <span class="notif-icon tone-{{ n.tone }}"><i class="bi bi-{{ n.icon }}"></i></span>
+        <div class="flex-grow-1 overflow-hidden">
+          <div class="d-flex justify-content-between gap-2">
+            <span class="fw-semibold notif-title">{{ n.title }}</span>
+            <span class="small text-muted text-nowrap" title="{{ n.created_at|date:'d M Y, H:i' }}">{{ n.created_at|ago }}</span>
+          </div>
+          <div class="text-muted small" style="white-space:pre-line">{{ n.message }}</div>
+          <div class="mt-2 d-flex gap-3 small">
+            <span class="badge badge-soft-secondary">{{ n.get_category_display }}</span>
+            {% if n.link %}<a href="{% url 'notifications:open' n.pk %}">Open</a>{% endif %}
+            {% if not n.is_read %}
+              <form method="post" action="{% url 'notifications:mark_read' n.pk %}" data-allow-resubmit>
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-link btn-sm p-0 align-baseline">Mark as read</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "partials/_pagination.html" %}
+  {% else %}
+    <div class="empty-state"><i class="bi bi-bell-slash"></i>{% if show == "unread" %}No unread notifications.{% else %}No notifications yet.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

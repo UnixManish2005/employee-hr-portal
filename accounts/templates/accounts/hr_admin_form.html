@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}{% if account %}Edit HR administrator{% else %}Add HR administrator{% endif %}{% endblock %}
+{% block page_title %}HR administrators{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{% if account %}Edit {{ account.get_full_name }}{% else %}Add HR administrator{% endif %}</h2>
+    <p class="subtitle">{% if account %}Username: {{ account.username }}{% else %}A temporary password is generated. They must change it at first login.{% endif %}</p>
+  </div>
+</div>
+<div class="row">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row">
+            {% if form.username %}{% form_field form.username "col-md-6" %}<div class="col-md-6"></div>{% endif %}
+            {% form_field form.first_name "col-md-6" %}
+            {% form_field form.last_name "col-md-6" %}
+            {% form_field form.email "col-md-6" %}
+            {% if form.is_active %}{% form_field form.is_active "col-12" %}{% endif %}
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{% if account %}Save changes{% else %}Create account{% endif %}</button>
+            <a href="{% url 'accounts:hr_admin_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Leave request{% endblock %}
+{% block page_title %}{% if is_own %}My leave{% else %}Leave requests{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    {% avatar application.employee.user "lg" %}
+    <div>
+      <h2 class="mb-0">{{ application.leave_type.name }} · {{ application.date_range_display }}</h2>
+      <p class="subtitle mb-0">{{ application.employee.full_name }} · {{ application.employee.employee_id }} · {{ application.employee.department.name }}</p>
+    </div>
+  </div>
+  <a href="{% if is_own and not can_review %}{% url 'leave_management:my' %}{% else %}{% url 'leave_management:review_list' %}{% endif %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-heart me-1"></i> Request</span>
+        <span class="badge badge-soft-{{ application.badge }} fs-6">{{ application.get_status_display }}</span>
+      </div>
+      <div class="card-body">
+        <dl class="dl-grid mb-0">
+          <dt>Leave type</dt><dd>{{ application.leave_type.name }}{% if not application.leave_type.is_paid %} <span class="badge badge-soft-secondary">Unpaid</span>{% endif %}</dd>
+          <dt>Dates</dt><dd>{{ application.date_range_display }}</dd>
+          <dt>Working days</dt><dd>{{ application.total_days|floatformat:"-1" }}</dd>
+          <dt>Reason</dt><dd style="white-space:pre-line">{{ application.reason }}</dd>
+          <dt>Applied</dt><dd>{{ application.created_at|date:"d M Y, H:i" }}</dd>
+          {% if application.reviewed_at %}
+            <dt>Decision by</dt><dd>{{ application.reviewed_by.get_full_name|default:application.reviewed_by.username|default:"—" }} on {{ application.reviewed_at|date:"d M Y, H:i" }}</dd>
+          {% endif %}
+          {% if application.review_remarks %}<dt>Remarks</dt><dd>{{ application.review_remarks }}</dd>{% endif %}
+        </dl>
+      </div>
+      {% if is_own and application.is_pending %}
+        <div class="card-footer bg-white">
+          <form method="post" action="{% url 'leave_management:cancel' application.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger" data-confirm="Cancel this leave request?"><i class="bi bi-x-circle me-1"></i> Cancel request</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if can_review and application.status == "PENDING" or can_review and application.status == "APPROVED" %}
+      <div class="card">
+        <div class="card-header"><i class="bi bi-check2-square me-1"></i> {% if application.is_pending %}Decision{% else %}Revoke approved leave{% endif %}</div>
+        <div class="card-body">
+          <form method="post" action="{% url 'leave_management:review' application.pk %}">
+            {% csrf_token %}
+            {% form_field review_form.remarks %}
+            <div class="d-flex gap-2 mt-3">
+              {% if application.is_pending %}
+                <button type="submit" name="decision" value="approve" class="btn btn-success"><i class="bi bi-check-lg me-1"></i> Approve</button>
+                <button type="submit" name="decision" value="reject" class="btn btn-outline-danger"><i class="bi bi-x-lg me-1"></i> Reject</button>
+              {% else %}
+                <button type="submit" name="decision" value="revoke" class="btn btn-outline-danger" data-confirm="Revoke this approved leave? The days go back to the balance."><i class="bi bi-arrow-counterclockwise me-1"></i> Revoke leave</button>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+    {% elif request.user.is_hr_or_admin and is_own and application.is_pending %}
+      <div class="alert alert-info">This is your own request. Another HR administrator or a super admin must review it.</div>
+    {% endif %}
+  </div>
+
+  {% if can_review %}
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-wallet2 me-1"></i> Balances {{ application.start_date.year }}</span>
+        <a href="{% url 'leave_management:employee_balances' application.employee.pk %}?year={{ application.start_date.year }}" class="small">Details</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for b in balances %}
+          <li class="list-group-item d-flex justify-content-between{% if b.leave_type.pk == application.leave_type.pk %} fw-semibold{% endif %}">
+            <span>{{ b.leave_type.name }}</span>
+            {% if b.paid %}<span>{{ b.available|floatformat:"-1" }} <span class="text-muted small fw-normal">available · {{ b.used|floatformat:"-1" }} used{% if b.pending %} · {{ b.pending|floatformat:"-1" }} pending{% endif %}</span></span>
+            {% else %}<span>{{ b.used|floatformat:"-1" }} <span class="text-muted small fw-normal">taken</span></span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-people me-1"></i> Also on leave in {{ application.employee.department.name }}</div>
+      <ul class="list-group list-group-flush">
+        {% for other in overlapping_team %}
+          <li class="list-group-item d-flex justify-content-between"><span>{{ other.employee.full_name }}</span><span class="small text-muted">{{ other.date_range_display }}</span></li>
+        {% empty %}
+          <li class="list-group-item text-muted small">Nobody else in the department has approved leave on these dates.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

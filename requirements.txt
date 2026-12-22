@@ -1,0 +1,18 @@
+# Core framework
+Django>=5.2,<5.3            # 5.2 is the current LTS release (supported until April 2028)
+djangorestframework>=3.16,<4
+
+# Database driver (MySQL / MariaDB)
+mysqlclient>=2.2,<3
+
+# Files, documents and reports
+Pillow>=11.0                # profile image uploads (ImageField)
+reportlab>=4.2              # PDF payslips and PDF reports
+openpyxl>=3.1,<4            # Excel (.xlsx) reports
+
+# Configuration
+python-dotenv>=1.0          # loads variables from .env
+
+# Production serving
+gunicorn>=23.0
+whitenoise>=6.7             # serves static files in production
